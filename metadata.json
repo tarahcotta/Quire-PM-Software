@@ -1,0 +1,6 @@
+{
+  "name": "NexusPM Enterprise Platform",
+  "description": "Enterprise productivity and workspace platform with bi-directional calendar integration, hierarchical document tree, automation workflows, and granular RBAC.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

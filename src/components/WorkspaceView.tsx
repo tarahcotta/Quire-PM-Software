@@ -1,0 +1,739 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useRef } from 'react';
+import {
+  Folder,
+  FolderOpen,
+  FileText,
+  Plus,
+  ChevronRight,
+  ChevronDown,
+  Star,
+  MessageSquare,
+  Clock,
+  Tag,
+  Edit3,
+  Save,
+  Trash2,
+  Sidebar as SidebarIcon,
+  LayoutList,
+  LayoutGrid,
+  ChevronLeft,
+  Columns,
+  Search,
+  ArrowUpRight,
+  Sparkles,
+} from 'lucide-react';
+import { FolderItem, DocumentItem } from '../types';
+
+interface WorkspaceViewProps {
+  folders: FolderItem[];
+  documents: DocumentItem[];
+  onUpdateFolders: (folders: FolderItem[]) => void;
+  onUpdateDocuments: (docs: DocumentItem[]) => void;
+  selectedDocId: string | null;
+  onSelectDocId: (id: string | null) => void;
+}
+
+export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
+  folders,
+  documents,
+  onUpdateFolders,
+  onUpdateDocuments,
+  selectedDocId,
+  onSelectDocId,
+}) => {
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>('f_1');
+  const [isEditing, setIsEditing] = useState(false);
+  const [editContent, setEditContent] = useState('');
+  const [editTitle, setEditTitle] = useState('');
+  const [mobileTreeOpen, setMobileTreeOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'editor' | 'gallery'>('editor');
+  const [galleryLayout, setGalleryLayout] = useState<'stack' | 'grid' | 'scroll'>('grid');
+  const [searchQuery, setSearchQuery] = useState('');
+  const galleryScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const activeDoc = documents.find((d) => d.id === selectedDocId) || documents[0];
+
+  React.useEffect(() => {
+    if (activeDoc) {
+      setEditContent(activeDoc.content);
+      setEditTitle(activeDoc.title);
+    }
+  }, [activeDoc?.id]);
+
+  const toggleFolder = (folderId: string) => {
+    onUpdateFolders(
+      folders.map((f) => (f.id === folderId ? { ...f, expanded: !f.expanded } : f))
+    );
+  };
+
+  const handleCreateDocument = () => {
+    const newDoc: DocumentItem = {
+      id: `doc_${Date.now()}`,
+      title: 'Untitled Specification',
+      folderId: selectedFolderId,
+      content: `# Untitled Specification\n\nWrite your document contents here using markdown.`,
+      updatedAt: new Date().toISOString(),
+      author: 'Alex Vance',
+      tags: ['Draft'],
+      commentsCount: 0,
+      isFavorite: false,
+    };
+    onUpdateDocuments([newDoc, ...documents]);
+    onSelectDocId(newDoc.id);
+    setIsEditing(true);
+    setMobileTreeOpen(false);
+  };
+
+  const handleSaveDoc = () => {
+    if (!activeDoc) return;
+    onUpdateDocuments(
+      documents.map((d) =>
+        d.id === activeDoc.id
+          ? { ...d, title: editTitle, content: editContent, updatedAt: new Date().toISOString() }
+          : d
+      )
+    );
+    setIsEditing(false);
+  };
+
+  const handleDeleteDoc = (docId: string) => {
+    if (confirm('Are you sure you want to delete this document?')) {
+      onUpdateDocuments(documents.filter((d) => d.id !== docId));
+      if (selectedDocId === docId) {
+        const remaining = documents.filter((d) => d.id !== docId);
+        onSelectDocId(remaining[0]?.id || null);
+      }
+    }
+  };
+
+  const renderFolderTree = (parentId: string | null) => {
+    const childFolders = folders.filter((f) => f.parentId === parentId);
+    return childFolders.map((folder) => {
+      const isSelected = selectedFolderId === folder.id;
+      const subFolders = folders.filter((f) => f.parentId === folder.id);
+      const folderDocs = documents.filter((d) => d.folderId === folder.id);
+
+      return (
+        <div key={folder.id} className="space-y-1">
+          <div
+            className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              isSelected
+                ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold'
+                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 flex-1 min-w-0">
+              {subFolders.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFolder(folder.id);
+                  }}
+                  aria-expanded={folder.expanded}
+                  aria-label={folder.expanded ? `Collapse ${folder.name}` : `Expand ${folder.name}`}
+                  className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 text-slate-500 shrink-0"
+                >
+                  {folder.expanded ? <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
+                </button>
+              ) : (
+                <span className="w-5 shrink-0" aria-hidden="true" />
+              )}
+              <button
+                type="button"
+                onClick={() => setSelectedFolderId(folder.id)}
+                className="flex items-center gap-2 truncate text-left flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded py-0.5"
+                aria-label={`Folder: ${folder.name}`}
+              >
+                {folder.expanded ? (
+                  <FolderOpen className={`w-4 h-4 shrink-0 ${folder.color || 'text-indigo-500'}`} aria-hidden="true" />
+                ) : (
+                  <Folder className={`w-4 h-4 shrink-0 ${folder.color || 'text-indigo-500'}`} aria-hidden="true" />
+                )}
+                <span className="truncate">{folder.name}</span>
+              </button>
+            </div>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono ml-2 shrink-0">{folderDocs.length}</span>
+          </div>
+
+          {folder.expanded && (
+            <div className="pl-4 space-y-1">
+              {renderFolderTree(folder.id)}
+              {folderDocs.map((doc) => {
+                const isDocSelected = activeDoc?.id === doc.id;
+                return (
+                  <button
+                    type="button"
+                    key={doc.id}
+                    onClick={() => {
+                      onSelectDocId(doc.id);
+                      setIsEditing(false);
+                      setMobileTreeOpen(false);
+                    }}
+                    aria-selected={isDocSelected}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                      isDocSelected
+                        ? 'bg-slate-900 text-white dark:bg-slate-800 dark:text-white font-medium shadow-xs'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{doc.title}</span>
+                    </div>
+                    {doc.isFavorite && <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0 ml-2" aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    });
+  };
+
+  const treeContent = (
+    <div className="flex flex-col h-full bg-white dark:bg-slate-900">
+      <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <div className="text-xs font-semibold text-slate-900 dark:text-white uppercase tracking-wider">Workspace Tree</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">Arbitrary depth folders & docs</div>
+        </div>
+        <button
+          type="button"
+          onClick={handleCreateDocument}
+          className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 min-h-[36px]"
+        >
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>New Doc</span>
+        </button>
+      </div>
+
+      <nav aria-label="Document Tree" className="flex-1 overflow-y-auto p-3 space-y-1">
+        {renderFolderTree(null)}
+        {/* Unfiled documents */}
+        {documents
+          .filter((d) => !d.folderId || !folders.some((f) => f.id === d.folderId))
+          .map((doc) => {
+            const isDocSelected = activeDoc?.id === doc.id;
+            return (
+              <button
+                type="button"
+                key={doc.id}
+                onClick={() => {
+                  onSelectDocId(doc.id);
+                  setIsEditing(false);
+                  setMobileTreeOpen(false);
+                }}
+                aria-selected={isDocSelected}
+                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  isDocSelected
+                    ? 'bg-slate-900 text-white dark:bg-slate-800'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{doc.title}</span>
+                </div>
+              </button>
+            );
+          })}
+      </nav>
+    </div>
+  );
+
+  return (
+    <div className="flex-1 flex overflow-hidden bg-slate-50 dark:bg-slate-950 relative">
+      {/* Desktop Left Pane: Folder & Document Tree */}
+      <div className="w-72 lg:w-80 border-r border-slate-200 dark:border-slate-800 hidden md:flex flex-col shrink-0">
+        {treeContent}
+      </div>
+
+      {/* Mobile Drawer Backdrop for Folder Tree */}
+      {mobileTreeOpen && (
+        <div
+          className="fixed inset-0 z-40 md:hidden bg-slate-900/60 backdrop-blur-xs flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Workspace document folder navigation"
+        >
+          <div className="w-80 max-w-[85vw] h-full shadow-2xl">
+            {treeContent}
+          </div>
+          <div className="flex-1" onClick={() => setMobileTreeOpen(false)} aria-hidden="true" />
+        </div>
+      )}
+
+      {/* Right Pane: Document Editor & Viewer or Document Cards Gallery */}
+      <div className="flex-1 flex flex-col bg-white dark:bg-slate-900 overflow-hidden">
+        {/* Top View Mode Bar (Editor vs Cards Gallery) */}
+        <div className="px-4 sm:px-6 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-950/40 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileTreeOpen(true)}
+              className="md:hidden p-1 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              aria-label="Toggle Document Tree"
+            >
+              <SidebarIcon className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <span className="font-semibold text-slate-700 dark:text-slate-300 hidden sm:inline">Workspace View:</span>
+            <div className="inline-flex rounded-lg bg-slate-200/80 dark:bg-slate-800 p-0.5" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'editor'}
+                onClick={() => setViewMode('editor')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-all ${
+                  viewMode === 'editor'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Document Editor</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'gallery'}
+                onClick={() => setViewMode('gallery')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-all ${
+                  viewMode === 'gallery'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Cards Gallery ({documents.length})</span>
+              </button>
+            </div>
+          </div>
+
+          {viewMode === 'gallery' && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 hidden md:inline">Layout:</span>
+              <div className="flex items-center bg-slate-200/80 dark:bg-slate-800 p-0.5 rounded-lg" role="group" aria-label="Gallery layout mode">
+                <button
+                  type="button"
+                  onClick={() => setGalleryLayout('grid')}
+                  aria-pressed={galleryLayout === 'grid'}
+                  title="Responsive Grid Layout with min-width constraints"
+                  className={`p-1 rounded text-xs transition-all ${
+                    galleryLayout === 'grid'
+                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGalleryLayout('stack')}
+                  aria-pressed={galleryLayout === 'stack'}
+                  title="Vertical Stack Layout (Stacked rows for narrow viewports)"
+                  className={`p-1 rounded text-xs transition-all ${
+                    galleryLayout === 'stack'
+                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <LayoutList className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGalleryLayout('scroll')}
+                  aria-pressed={galleryLayout === 'scroll'}
+                  title="Horizontal Scrolling Carousel with overflow"
+                  className={`p-1 rounded text-xs transition-all ${
+                    galleryLayout === 'scroll'
+                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Columns className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {viewMode === 'gallery' ? (
+          /* Cards Gallery with Min-Width Constraints, Horizontal Scroll & Vertical Stack */
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-slate-50/50 dark:bg-slate-950/30">
+            {/* Gallery Control Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="space-y-0.5">
+                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>Document Specifications Gallery</span>
+                  <span className="text-xs font-mono font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/80 px-2 py-0.5 rounded">
+                    {documents.filter((d) => !searchQuery || d.title.toLowerCase().includes(searchQuery.toLowerCase())).length} items
+                  </span>
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Responsive card containers with min-width constraints, horizontal scrolling for overflow, and vertical stack adaptation.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="relative min-w-[200px]">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search specifications..."
+                    aria-label="Search specifications"
+                    className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCreateDocument}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-xs shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>New Spec</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Document Card Container based on galleryLayout */}
+            {galleryLayout === 'scroll' ? (
+              /* TECHNIQUE 1: Horizontal Scrolling for Overflow with Min-Width Constraints */
+              <div className="space-y-3 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      Horizontal Overflow Scroll Row
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-500">
+                      (min-width: 290px per card)
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => galleryScrollRef.current?.scrollBy({ left: -320, behavior: 'smooth' })}
+                      aria-label="Scroll gallery left"
+                      className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => galleryScrollRef.current?.scrollBy({ left: 320, behavior: 'smooth' })}
+                      aria-label="Scroll gallery right"
+                      className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={galleryScrollRef}
+                  tabIndex={0}
+                  aria-label="Horizontally scrollable document cards list"
+                  className="overflow-x-auto flex gap-4 pb-4 pt-1 snap-x snap-mandatory scroll-smooth min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl"
+                >
+                  {documents
+                    .filter((d) => !searchQuery || d.title.toLowerCase().includes(searchQuery.toLowerCase()))
+                    .map((doc) => (
+                      <div
+                        key={doc.id}
+                        onClick={() => {
+                          onSelectDocId(doc.id);
+                          setViewMode('editor');
+                        }}
+                        className="group relative bg-slate-50 dark:bg-slate-950/60 hover:bg-white dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-4 transition-all duration-200 shadow-2xs hover:shadow-md cursor-pointer flex flex-col justify-between gap-3 min-w-[290px] sm:min-w-[320px] max-w-[360px] flex-1 shrink-0 snap-start"
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                              <FileText className="w-4 h-4" />
+                            </div>
+                            {doc.isFavorite && (
+                              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" aria-label="Favorite" />
+                            )}
+                          </div>
+                          <div>
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white line-clamp-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                              {doc.title}
+                            </h3>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed">
+                              {doc.content.replace(/^#+ .*\n*/, '').slice(0, 85)}...
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                            <span className="font-medium text-slate-700 dark:text-slate-300 truncate max-w-[120px]">{doc.author}</span>
+                            <span>{new Date(doc.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 pt-1">
+                            <div className="flex items-center gap-1 truncate">
+                              {doc.tags.slice(0, 2).map((tag) => (
+                                <span key={tag} className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/50">
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                            <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1 group-hover:underline">
+                              <span>Open</span>
+                              <ArrowUpRight className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono text-right">
+                  Scroll horizontally to browse specs →
+                </div>
+              </div>
+            ) : galleryLayout === 'stack' ? (
+              /* TECHNIQUE 2: Vertical Stack Layout (Adapts when viewport width is reduced) */
+              <div className="space-y-3 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs min-w-0" role="feed" aria-label="Vertical stack document cards">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 pb-2 border-b border-slate-100 dark:border-slate-800">
+                  Vertical Stack Layout
+                </div>
+                {documents
+                  .filter((d) => !searchQuery || d.title.toLowerCase().includes(searchQuery.toLowerCase()))
+                  .map((doc) => (
+                    <div
+                      key={doc.id}
+                      onClick={() => {
+                        onSelectDocId(doc.id);
+                        setViewMode('editor');
+                      }}
+                      className="group bg-slate-50 dark:bg-slate-950/50 hover:bg-white dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-4 transition-all duration-200 shadow-2xs hover:shadow-md cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0"
+                    >
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-indigo-600 group-hover:text-white transition-all mt-0.5">
+                          <FileText className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                              {doc.title}
+                            </h3>
+                            {doc.isFavorite && <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" aria-label="Favorite" />}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                            <span className="font-medium text-slate-700 dark:text-slate-300">By {doc.author}</span>
+                            <span>•</span>
+                            <span>Updated {new Date(doc.updatedAt).toLocaleDateString()}</span>
+                            <span>•</span>
+                            <span>{doc.commentsCount} threads</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200 dark:border-slate-800">
+                        <div className="flex items-center gap-1.5">
+                          {doc.tags.map((t) => (
+                            <span key={t} className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/80 hover:bg-indigo-600 hover:text-white transition-colors"
+                        >
+                          Open Spec
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              /* TECHNIQUE 3: Responsive Multi-Column Grid with Min-Width Constraints */
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 min-w-0">
+                {documents
+                  .filter((d) => !searchQuery || d.title.toLowerCase().includes(searchQuery.toLowerCase()))
+                  .map((doc) => (
+                    <div
+                      key={doc.id}
+                      onClick={() => {
+                        onSelectDocId(doc.id);
+                        setViewMode('editor');
+                      }}
+                      className="group bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-4 sm:p-5 transition-all duration-200 shadow-2xs hover:shadow-md cursor-pointer flex flex-col justify-between gap-3 min-w-[260px]"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                            <FileText className="w-4 h-4" />
+                          </div>
+                          {doc.isFavorite && (
+                            <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" aria-label="Favorite" />
+                          )}
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-semibold text-slate-900 dark:text-white line-clamp-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                            {doc.title}
+                          </h3>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed">
+                            {doc.content.replace(/^#+ .*\n*/, '').slice(0, 90)}...
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                          <span className="font-medium text-slate-700 dark:text-slate-300 truncate max-w-[130px]">{doc.author}</span>
+                          <span className="flex items-center gap-1 text-[11px]">
+                            <Clock className="w-3 h-3 text-slate-400" />
+                            <span>{new Date(doc.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          <div className="flex items-center gap-1 truncate">
+                            {doc.tags.slice(0, 2).map((t) => (
+                              <span key={t} className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                          <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1 group-hover:underline">
+                            <span>Open</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        ) : activeDoc ? (
+          /* Document Editor View */
+          <>
+            {/* Document Header */}
+            <div className="px-4 sm:px-8 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-950/50">
+              <div className="space-y-1 min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMobileTreeOpen(true)}
+                    className="md:hidden p-1.5 text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    aria-label="Toggle Document Tree"
+                  >
+                    <SidebarIcon className="w-4 h-4" aria-hidden="true" />
+                  </button>
+
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      aria-label="Document title"
+                      className="text-base sm:text-lg font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1 w-full focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  ) : (
+                    <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-3 truncate">
+                      <span className="truncate">{activeDoc.title}</span>
+                      {activeDoc.isFavorite && <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" aria-label="Favorite document" />}
+                    </h1>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs text-slate-600 dark:text-slate-400">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Updated {new Date(activeDoc.updatedAt).toLocaleDateString()}</span>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>Author: {activeDoc.author}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="flex items-center gap-1">
+                    <MessageSquare className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{activeDoc.commentsCount} comments</span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {isEditing ? (
+                  <button
+                    type="button"
+                    onClick={handleSaveDoc}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 min-h-[36px]"
+                  >
+                    <Save className="w-4 h-4" aria-hidden="true" />
+                    <span>Save Changes</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing(true)}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 min-h-[36px]"
+                  >
+                    <Edit3 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                    <span>Edit Document</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handleDeleteDoc(activeDoc.id)}
+                  className="p-2 text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 min-h-[36px] min-w-[36px] flex items-center justify-center"
+                  aria-label="Delete document"
+                  title="Delete Document"
+                >
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Document Tags */}
+            <div className="px-4 sm:px-8 py-2 bg-slate-50 dark:bg-slate-900/40 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+              <Tag className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="font-semibold">Tags:</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {activeDoc.tags.map((tag) => (
+                  <span key={tag} className="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 rounded-md font-medium text-[11px]">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Document Body Content */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-8">
+              {isEditing ? (
+                <textarea
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  aria-label="Document markdown content"
+                  className="w-full h-full min-h-[400px] p-4 font-mono text-sm bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
+                />
+              ) : (
+                <div className="max-w-3xl prose dark:prose-invert space-y-4 text-slate-800 dark:text-slate-200 leading-relaxed">
+                  <div className="whitespace-pre-wrap font-sans text-sm md:text-base">
+                    {activeDoc.content}
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500">
+            <FileText className="w-12 h-12 mb-3 text-slate-300 dark:text-slate-700" aria-hidden="true" />
+            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">No document selected</h3>
+            <p className="text-xs text-slate-500 mt-1">Choose a document from the tree or create a new one.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
