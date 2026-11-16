@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Layers, Search, Sun, Moon, Sparkles, Plus, ChevronDown, Check, Menu } from 'lucide-react';
+import { Layers, Search, Sun, Moon, Sparkles, Plus, ChevronDown, Check, Menu, Mail, HardDrive } from 'lucide-react';
 import { ViewMode, User, Workspace } from '../types';
 
 interface NavbarProps {
@@ -173,6 +173,34 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true" />
           <span className="hidden md:inline">AI Co-Pilot</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectView('gmail')}
+          aria-label="Open Gmail communications"
+          className={`p-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 min-h-[36px] min-w-[36px] flex items-center justify-center ${
+            currentView === 'gmail'
+              ? 'bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400'
+              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+          title="Gmail Workspace & Communications"
+        >
+          <Mail className="w-4 h-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectView('drive')}
+          aria-label="Open Google Drive Files"
+          className={`p-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 min-h-[36px] min-w-[36px] flex items-center justify-center ${
+            currentView === 'drive'
+              ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400'
+              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+          title="Google Drive Files & Assets"
+        >
+          <HardDrive className="w-4 h-4" aria-hidden="true" />
         </button>
 
         <button

@@ -1,4 +1,197 @@
-export type ViewMode = 'workspace' | 'calendar' | 'workflows' | 'rbac' | 'dashboard' | 'settings' | 'team' | 'bridges';
+export type ViewMode = 'workspace' | 'calendar' | 'workflows' | 'rbac' | 'dashboard' | 'settings' | 'team' | 'bridges' | 'gmail' | 'drive' | 'maps' | 'sheets' | 'docs' | 'slides' | 'tasks' | 'chat' | 'forms' | 'keep' | 'meet' | 'contacts' | 'classroom';
+
+export interface GoogleChatSpace {
+  name: string;
+  displayName: string;
+  type: 'ROOM' | 'DM' | 'SPACE' | 'GROUP_CHAT';
+  spaceType?: string;
+  singleUserBotDm?: boolean;
+  threaded?: boolean;
+  membershipCount?: number;
+}
+
+export interface GoogleChatMessage {
+  name: string;
+  sender: {
+    name?: string;
+    displayName: string;
+    avatarUrl?: string;
+    type?: string;
+  };
+  text: string;
+  createTime: string;
+  threadName?: string;
+}
+
+export interface GoogleTaskList {
+  id: string;
+  title: string;
+  updated?: string;
+}
+
+export interface GoogleTaskItem {
+  id: string;
+  title: string;
+  notes?: string;
+  status: 'needsAction' | 'completed';
+  due?: string;
+  completed?: string;
+  deleted?: boolean;
+  hidden?: boolean;
+  updated?: string;
+  parent?: string;
+  position?: string;
+}
+
+export interface GoogleSlideSummary {
+  id: string;
+  title: string;
+  modifiedTime?: string;
+  webViewLink?: string;
+  thumbnailLink?: string;
+}
+
+export interface GoogleSlidePage {
+  objectId: string;
+  pageIndex: number;
+  title: string;
+  bodySnippet: string;
+  elementsCount: number;
+}
+
+export interface GooglePresentationDetail {
+  presentationId: string;
+  title: string;
+  slides: GoogleSlidePage[];
+  webViewLink: string;
+  revisionId?: string;
+}
+
+export interface GoogleDocSummary {
+  id: string;
+  title: string;
+  modifiedTime?: string;
+  webViewLink?: string;
+  thumbnailLink?: string;
+}
+
+export interface GoogleDocDetail {
+  documentId: string;
+  title: string;
+  bodyText: string;
+  revisionId?: string;
+  wordCount: number;
+  characterCount: number;
+  webViewLink?: string;
+}
+
+export interface GoogleSheetSummary {
+  id: string;
+  name: string;
+  modifiedTime?: string;
+  webViewLink?: string;
+}
+
+export interface GoogleSheetTab {
+  sheetId: number;
+  title: string;
+  index: number;
+  rowCount: number;
+  columnCount: number;
+}
+
+export interface GoogleSpreadsheetDetail {
+  spreadsheetId: string;
+  title: string;
+  spreadsheetUrl: string;
+  sheets: GoogleSheetTab[];
+}
+
+export interface EnterpriseHub {
+  id: string;
+  name: string;
+  city: string;
+  country: string;
+  type: 'hq' | 'regional' | 'datacenter';
+  position: { lat: number; lng: number };
+  headcount: number;
+  workspacesCount: number;
+  complianceStandards: string[];
+  latencyMs: number;
+  leadName: string;
+  leadRole: string;
+  address: string;
+  timezone: string;
+}
+
+export interface GoogleDriveFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  modifiedTime?: string;
+  size?: string;
+  iconLink?: string;
+  webViewLink?: string;
+  webContentLink?: string;
+  parents?: string[];
+  starred?: boolean;
+  trashed?: boolean;
+}
+
+export interface GoogleDriveAbout {
+  user?: {
+    displayName: string;
+    emailAddress: string;
+    photoLink?: string;
+  };
+  storageQuota?: {
+    limit?: string;
+    usage?: string;
+    usageInDrive?: string;
+    usageInDriveTrash?: string;
+  };
+}
+
+export interface GmailHeader {
+  name: string;
+  value: string;
+}
+
+export interface GmailMessageSummary {
+  id: string;
+  threadId: string;
+  snippet: string;
+  internalDate: string;
+  labelIds: string[];
+  from: string;
+  fromName: string;
+  to: string;
+  subject: string;
+  date: string;
+  isUnread: boolean;
+  isStarred: boolean;
+}
+
+export interface GmailMessageDetail extends GmailMessageSummary {
+  bodyText: string;
+  bodyHtml?: string;
+  headers: GmailHeader[];
+}
+
+export interface GmailLabel {
+  id: string;
+  name: string;
+  type: 'system' | 'user';
+  messagesTotal?: number;
+  messagesUnread?: number;
+}
+
+export interface GmailUserProfile {
+  emailAddress: string;
+  messagesTotal: number;
+  threadsTotal: number;
+  historyId: string;
+}
 
 export interface Workspace {
   id: string;
@@ -121,4 +314,276 @@ export interface AutomationLog {
   timestamp: string;
   status: 'success' | 'failed' | 'running';
   details: string;
+}
+
+export interface GoogleFormSummary {
+  id: string;
+  title: string;
+  modifiedTime?: string;
+  webViewLink?: string;
+  thumbnailLink?: string;
+}
+
+export interface GoogleFormQuestionOption {
+  value: string;
+}
+
+export interface GoogleFormScaleQuestion {
+  low: number;
+  high: number;
+  lowLabel?: string;
+  highLabel?: string;
+}
+
+export interface GoogleFormChoiceQuestion {
+  type: 'RADIO' | 'CHECKBOX' | 'DROP_DOWN';
+  options: GoogleFormQuestionOption[];
+}
+
+export interface GoogleFormTextQuestion {
+  paragraph?: boolean;
+}
+
+export interface GoogleFormQuestionDetail {
+  questionId: string;
+  required?: boolean;
+  choiceQuestion?: GoogleFormChoiceQuestion;
+  textQuestion?: GoogleFormTextQuestion;
+  scaleQuestion?: GoogleFormScaleQuestion;
+}
+
+export interface GoogleFormItem {
+  itemId: string;
+  title: string;
+  description?: string;
+  questionItem?: {
+    question: GoogleFormQuestionDetail;
+  };
+}
+
+export interface GoogleFormDetail {
+  formId: string;
+  info: {
+    title: string;
+    description?: string;
+    documentTitle?: string;
+  };
+  settings?: Record<string, any>;
+  items: GoogleFormItem[];
+  revisionId?: string;
+  responderUri?: string;
+}
+
+export interface GoogleFormResponseAnswer {
+  questionId: string;
+  textAnswers?: {
+    answers?: Array<{ value: string }>;
+  };
+}
+
+export interface GoogleFormSubmission {
+  responseId: string;
+  createTime: string;
+  lastSubmittedTime?: string;
+  respondentEmail?: string;
+  answers?: Record<string, GoogleFormResponseAnswer>;
+}
+
+export type KeepNoteColor = 'DEFAULT' | 'YELLOW' | 'GREEN' | 'TEAL' | 'BLUE' | 'PURPLE' | 'PINK' | 'RED';
+
+export interface GoogleKeepListItem {
+  text: {
+    text: string;
+  };
+  checked?: boolean;
+}
+
+export interface GoogleKeepBody {
+  text?: {
+    text: string;
+  };
+  list?: {
+    listItems: GoogleKeepListItem[];
+  };
+}
+
+export interface GoogleKeepNote {
+  name: string; // e.g. "notes/abc123"
+  title: string;
+  body: GoogleKeepBody;
+  createTime?: string;
+  updateTime?: string;
+  trashTime?: string;
+  trashed?: boolean;
+  color?: KeepNoteColor;
+  isPinned?: boolean;
+  workspaceId?: string;
+  workspaceName?: string;
+  labels?: string[];
+}
+
+export interface GoogleMeetSpaceConfig {
+  accessType?: 'ACCESS_TYPE_UNSPECIFIED' | 'OPEN' | 'TRUSTED' | 'RESTRICTED';
+  entryPointAccess?: 'ENTRY_POINT_ACCESS_UNSPECIFIED' | 'ALL' | 'CREATOR_APP_ONLY';
+}
+
+export interface GoogleMeetActiveConference {
+  conferenceRecord?: string;
+}
+
+export interface GoogleMeetSpace {
+  name: string; // "spaces/xyz-abc-def"
+  meetingUri: string; // "https://meet.google.com/xyz-abc-def"
+  meetingCode: string; // "xyz-abc-def"
+  config?: GoogleMeetSpaceConfig;
+  activeConference?: GoogleMeetActiveConference;
+  topic?: string;
+  workspaceName?: string;
+  createdTime?: string;
+  participantsCount?: number;
+}
+
+export interface GoogleMeetConferenceRecord {
+  name: string; // "conferenceRecords/abc"
+  startTime: string;
+  endTime?: string;
+  space?: string;
+}
+
+export interface GoogleContactName {
+  displayName?: string;
+  familyName?: string;
+  givenName?: string;
+}
+
+export interface GoogleContactEmail {
+  value: string;
+  type?: string;
+}
+
+export interface GoogleContactPhone {
+  value: string;
+  type?: string;
+}
+
+export interface GoogleContactOrg {
+  name?: string;
+  title?: string;
+  department?: string;
+}
+
+export interface GoogleContactPhoto {
+  url?: string;
+  default?: boolean;
+}
+
+export interface GoogleContact {
+  resourceName: string; // e.g. "people/c123456"
+  etag?: string;
+  names?: GoogleContactName[];
+  emailAddresses?: GoogleContactEmail[];
+  phoneNumbers?: GoogleContactPhone[];
+  organizations?: GoogleContactOrg[];
+  photos?: GoogleContactPhoto[];
+  workspaceName?: string;
+  jobRole?: string;
+  starred?: boolean;
+}
+
+export type ActivityType = 'document_change' | 'member_join' | 'workflow_trigger' | 'workspace_create';
+
+export interface WorkspaceActivity {
+  id: string;
+  type: ActivityType;
+  title: string;
+  description: string;
+  timestamp: string;
+  workspaceId?: string;
+  workspaceName?: string;
+  actorName: string;
+  actorAvatar?: string;
+  severity?: 'info' | 'success' | 'warning';
+  targetResource?: string;
+}
+
+export interface GoogleClassroomCourse {
+  id: string;
+  name: string;
+  section?: string;
+  descriptionHeading?: string;
+  description?: string;
+  room?: string;
+  ownerId?: string;
+  creationTime?: string;
+  updateTime?: string;
+  enrollmentCode?: string;
+  courseState?: 'ACTIVE' | 'ARCHIVED' | 'PROVISIONED' | 'DECLINED' | 'SUSPENDED';
+  alternateLink?: string;
+  teacherGroupEmail?: string;
+  courseGroupEmail?: string;
+  guardiansEnabled?: boolean;
+  calendarId?: string;
+  workspaceName?: string;
+}
+
+export interface GoogleClassroomCourseWork {
+  id: string;
+  courseId: string;
+  title: string;
+  description?: string;
+  state?: 'PUBLISHED' | 'DRAFT' | 'DELETED';
+  alternateLink?: string;
+  creationTime?: string;
+  updateTime?: string;
+  dueDate?: {
+    year: number;
+    month: number;
+    day: number;
+  };
+  dueTime?: {
+    hours: number;
+    minutes: number;
+  };
+  maxPoints?: number;
+  workType?: 'ASSIGNMENT' | 'SHORT_ANSWER_QUESTION' | 'MULTIPLE_CHOICE_QUESTION';
+  materials?: Array<{
+    driveFile?: { driveFile: { id: string; title: string; alternateLink?: string; thumbnailUrl?: string } };
+    link?: { url: string; title?: string };
+    youtubeVideo?: { id: string; title?: string; alternateLink?: string };
+    form?: { formUrl: string; title?: string; responseUrl?: string };
+  }>;
+}
+
+export interface GoogleClassroomAnnouncement {
+  id: string;
+  courseId: string;
+  text: string;
+  state?: 'PUBLISHED' | 'DRAFT' | 'DELETED';
+  alternateLink?: string;
+  creationTime?: string;
+  updateTime?: string;
+  creatorUserId?: string;
+}
+
+export interface GoogleClassroomUserProfile {
+  id: string;
+  name: {
+    givenName?: string;
+    familyName?: string;
+    fullName: string;
+  };
+  emailAddress: string;
+  photoUrl?: string;
+}
+
+export interface GoogleClassroomTeacher {
+  courseId: string;
+  userId: string;
+  profile?: GoogleClassroomUserProfile;
+}
+
+export interface GoogleClassroomStudent {
+  courseId: string;
+  userId: string;
+  profile?: GoogleClassroomUserProfile;
 }

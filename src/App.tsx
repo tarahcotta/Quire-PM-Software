@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
-import { ViewMode, FolderItem, DocumentItem, CalendarEvent, WorkflowRule, RoleDefinition, AutomationLog, TeamMember, Workspace, WorkspaceBridge } from './types';
+import React, { useState, useEffect, useRef } from 'react';
+import { ViewMode, FolderItem, DocumentItem, CalendarEvent, WorkflowRule, RoleDefinition, AutomationLog, TeamMember, Workspace, WorkspaceBridge, WorkspaceActivity } from './types';
 import { CURRENT_USER, INITIAL_FOLDERS, INITIAL_DOCUMENTS, INITIAL_CALENDAR_EVENTS, INITIAL_WORKFLOWS, INITIAL_ROLES, INITIAL_LOGS, INITIAL_TEAM_MEMBERS, INITIAL_WORKSPACES, INITIAL_BRIDGES } from './mockData';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
@@ -18,6 +18,30 @@ import { WorkspaceBridgeView } from './components/WorkspaceBridgeView';
 import { DashboardView } from './components/DashboardView';
 import { SettingsView } from './components/SettingsView';
 import { AICoPilotModal } from './components/AICoPilotModal';
+import { GmailView } from './components/GmailView';
+import { GoogleDriveView } from './components/GoogleDriveView';
+import { GlobalOfficeMapView } from './components/GlobalOfficeMapView';
+import { GoogleSheetsView } from './components/GoogleSheetsView';
+import { GoogleDocsView } from './components/GoogleDocsView';
+import { GoogleSlidesView } from './components/GoogleSlidesView';
+import { GoogleTasksView } from './components/GoogleTasksView';
+import { GoogleChatView } from './components/GoogleChatView';
+import { GoogleFormsView } from './components/GoogleFormsView';
+import { GoogleKeepView } from './components/GoogleKeepView';
+import { GoogleMeetView } from './components/GoogleMeetView';
+import { GoogleContactsView } from './components/GoogleContactsView';
+import { GoogleClassroomView } from './components/GoogleClassroomView';
+import {
+  subscribeWorkspaces,
+  saveWorkspaceToFirestore,
+  subscribeDocuments,
+  saveDocumentToFirestore,
+  subscribeCalendarEvents,
+  saveCalendarEventToFirestore,
+  subscribeActivities,
+  logWorkspaceActivity,
+  INITIAL_ACTIVITIES,
+} from './services/firebase';
 import { Plus, X, Layers, CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react';
 
 // Enterprise Workspace Naming Standard:
@@ -63,6 +87,19 @@ export default function App() {
   const [newWsDesc, setNewWsDesc] = useState('');
   const [newWsRegion, setNewWsRegion] = useState('us-east-1 (N. Virginia)');
   const [wsNameTouched, setWsNameTouched] = useState(false);
+  const [isInputShaking, setIsInputShaking] = useState(false);
+  const wsInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Google Maps Quota Defense State
+  const [quotaExceeded, setQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const handleQuotaExceeded = () => {
+      setQuotaExceeded(true);
+    };
+    window.addEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+  }, []);
 
   // App State
   const [workspaces, setWorkspaces] = useState<Workspace[]>(INITIAL_WORKSPACES);
@@ -75,6 +112,7 @@ export default function App() {
   const [workflows, setWorkflows] = useState<WorkflowRule[]>(INITIAL_WORKFLOWS);
   const [roles, setRoles] = useState<RoleDefinition[]>(INITIAL_ROLES);
   const [logs, setLogs] = useState<AutomationLog[]>(INITIAL_LOGS);
+  const [activities, setActivities] = useState<WorkspaceActivity[]>(INITIAL_ACTIVITIES);
   const [selectedDocId, setSelectedDocId] = useState<string | null>('doc_1');
 
   const toggleDarkMode = () => {
@@ -102,11 +140,48 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [createWorkspaceModalOpen, mobileMenuOpen]);
 
+  // Firestore real-time synchronization
+  useEffect(() => {
+    const unsubWs = subscribeWorkspaces((remoteWs) => {
+      if (remoteWs && remoteWs.length > 0) {
+        setWorkspaces(remoteWs);
+      }
+    });
+    const unsubDocs = subscribeDocuments((remoteDocs) => {
+      if (remoteDocs && remoteDocs.length > 0) {
+        setDocuments(remoteDocs);
+      }
+    });
+    const unsubEvents = subscribeCalendarEvents((remoteEvents) => {
+      if (remoteEvents && remoteEvents.length > 0) {
+        setEvents(remoteEvents);
+      }
+    });
+    const unsubActivities = subscribeActivities((remoteActivities) => {
+      if (remoteActivities && remoteActivities.length > 0) {
+        setActivities(remoteActivities);
+      }
+    });
+
+    return () => {
+      unsubWs();
+      unsubDocs();
+      unsubEvents();
+      unsubActivities();
+    };
+  }, []);
+
   const handleCreateWorkspace = (e: React.FormEvent) => {
     e.preventDefault();
     setWsNameTouched(true);
     const validation = validateWorkspaceName(newWsName);
     if (!validation.isValid) {
+      // Immediate negative reinforcement: shake animation & focus
+      setIsInputShaking(false);
+      setTimeout(() => {
+        setIsInputShaking(true);
+        wsInputRef.current?.focus();
+      }, 10);
       return;
     }
 
@@ -120,10 +195,21 @@ export default function App() {
 
     setWorkspaces([...workspaces, newWs]);
     setActiveWorkspace(newWs);
+    saveWorkspaceToFirestore(newWs).catch((err) => console.warn('Could not save workspace to Firestore:', err));
+    logWorkspaceActivity({
+      type: 'workflow_trigger',
+      title: `Workspace Created: ${newWs.name}`,
+      description: `Provisioned in cloud region ${newWs.region}`,
+      workspaceName: newWs.name,
+      actorName: CURRENT_USER.name,
+      severity: 'success',
+    }).catch(() => {});
+
     setCreateWorkspaceModalOpen(false);
     setNewWsName('');
     setNewWsDesc('');
     setWsNameTouched(false);
+    setIsInputShaking(false);
   };
 
   const handleCreateNewDoc = () => {
@@ -139,19 +225,77 @@ export default function App() {
       isFavorite: false,
     };
     setDocuments([newDoc, ...documents]);
+    saveDocumentToFirestore(newDoc).catch((err) => console.warn('Could not save doc to Firestore:', err));
+    logWorkspaceActivity({
+      type: 'document_change',
+      title: `Created Document: ${newDoc.title}`,
+      description: `Initial draft created in folder ${newDoc.folderId}`,
+      workspaceName: activeWorkspace.name,
+      actorName: CURRENT_USER.name,
+      severity: 'info',
+    }).catch(() => {});
     setSelectedDocId(newDoc.id);
     setCurrentView('workspace');
   };
 
+  const handleUpdateDocuments = (newDocs: DocumentItem[]) => {
+    setDocuments(newDocs);
+    newDocs.forEach((d) => {
+      saveDocumentToFirestore(d).catch(() => {});
+    });
+    if (newDocs.length > 0) {
+      const topDoc = newDocs[0];
+      logWorkspaceActivity({
+        type: 'document_change',
+        title: `Updated Document: ${topDoc.title}`,
+        description: `Modified specification content · ${topDoc.tags.join(', ')}`,
+        workspaceName: activeWorkspace.name,
+        actorName: CURRENT_USER.name,
+        severity: 'info',
+      }).catch(() => {});
+    }
+  };
+
+  const handleUpdateEvents = (newEvents: CalendarEvent[]) => {
+    setEvents(newEvents);
+    newEvents.forEach((ev) => {
+      saveCalendarEventToFirestore(ev).catch(() => {});
+    });
+  };
+
   const handleInsertAIContent = (content: string) => {
     if (!selectedDocId) return;
-    setDocuments(
-      documents.map((d) =>
-        d.id === selectedDocId
-          ? { ...d, content: `${d.content}\n\n${content}`, updatedAt: new Date().toISOString() }
-          : d
-      )
+    const updated = documents.map((d) =>
+      d.id === selectedDocId
+        ? { ...d, content: `${d.content}\n\n${content}`, updatedAt: new Date().toISOString() }
+        : d
     );
+    handleUpdateDocuments(updated);
+  };
+
+  const handleImportDriveDocument = (imported: Partial<DocumentItem>) => {
+    const newDoc: DocumentItem = {
+      id: `doc_${Date.now()}`,
+      title: imported.title || 'Imported Drive Document',
+      folderId: 'f_1',
+      content: imported.content || '# Imported Document\n\nContent synced from Google Drive.',
+      updatedAt: new Date().toISOString(),
+      author: imported.author || CURRENT_USER.name,
+      tags: imported.tags || ['Google Drive'],
+      commentsCount: 0,
+      isFavorite: false,
+    };
+    handleUpdateDocuments([newDoc, ...documents]);
+    logWorkspaceActivity({
+      type: 'document_change',
+      title: `Drive Document Synced: ${newDoc.title}`,
+      description: `Imported directly from Google Drive into workspace`,
+      workspaceName: activeWorkspace.name,
+      actorName: CURRENT_USER.name,
+      severity: 'success',
+    }).catch(() => {});
+    setSelectedDocId(newDoc.id);
+    setCurrentView('workspace');
   };
 
   return (
@@ -163,6 +307,24 @@ export default function App() {
       >
         Skip to main content
       </a>
+
+      {/* Google Maps Quota Defense Banner (Case A: Demo Key) */}
+      {quotaExceeded && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-amber-950 hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
 
       <Navbar
         currentView={currentView}
@@ -185,6 +347,7 @@ export default function App() {
           onSelectView={setCurrentView}
           mobileOpen={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
+          activities={activities}
         />
 
         <main id="main-content" className="flex-1 flex flex-col overflow-hidden focus:outline-none" tabIndex={-1}>
@@ -206,7 +369,7 @@ export default function App() {
               folders={folders}
               documents={documents}
               onUpdateFolders={setFolders}
-              onUpdateDocuments={setDocuments}
+              onUpdateDocuments={handleUpdateDocuments}
               selectedDocId={selectedDocId}
               onSelectDocId={setSelectedDocId}
             />
@@ -221,7 +384,7 @@ export default function App() {
           )}
 
           {currentView === 'calendar' && (
-            <CalendarView events={events} onUpdateEvents={setEvents} />
+            <CalendarView events={events} onUpdateEvents={handleUpdateEvents} />
           )}
 
           {currentView === 'workflows' && (
@@ -235,6 +398,56 @@ export default function App() {
 
           {currentView === 'rbac' && (
             <RBACView roles={roles} onUpdateRoles={setRoles} />
+          )}
+
+          {currentView === 'gmail' && <GmailView />}
+
+          {currentView === 'drive' && (
+            <GoogleDriveView onImportDocument={handleImportDriveDocument} />
+          )}
+
+          {currentView === 'maps' && (
+            <GlobalOfficeMapView workspaces={workspaces} darkMode={darkMode} />
+          )}
+
+          {currentView === 'sheets' && (
+            <GoogleSheetsView workspaces={workspaces} documents={documents} />
+          )}
+
+          {currentView === 'docs' && (
+            <GoogleDocsView documents={documents} workspaces={workspaces} />
+          )}
+
+          {currentView === 'slides' && (
+            <GoogleSlidesView workspaces={workspaces} />
+          )}
+
+          {currentView === 'tasks' && (
+            <GoogleTasksView workflows={workflows} />
+          )}
+
+          {currentView === 'chat' && (
+            <GoogleChatView workspaces={workspaces} teamMembers={teamMembers} />
+          )}
+
+          {currentView === 'forms' && (
+            <GoogleFormsView workspaces={workspaces} />
+          )}
+
+          {currentView === 'keep' && (
+            <GoogleKeepView workspaces={workspaces} />
+          )}
+
+          {currentView === 'meet' && (
+            <GoogleMeetView workspaces={workspaces} />
+          )}
+
+          {currentView === 'contacts' && (
+            <GoogleContactsView workspaces={workspaces} teamMembers={teamMembers} onSelectView={setCurrentView} />
+          )}
+
+          {currentView === 'classroom' && (
+            <GoogleClassroomView workspaces={workspaces} />
           )}
 
           {currentView === 'settings' && <SettingsView />}
@@ -284,8 +497,9 @@ export default function App() {
                   </span>
                 </div>
 
-                <div className="relative">
+                <div className={`relative ${isInputShaking ? 'animate-shake' : ''}`}>
                   <input
+                    ref={wsInputRef}
                     id="ws-name-input"
                     type="text"
                     required
@@ -296,13 +510,17 @@ export default function App() {
                     onChange={(e) => {
                       setNewWsName(e.target.value);
                       if (!wsNameTouched) setWsNameTouched(true);
+                      if (isInputShaking) setIsInputShaking(false);
                     }}
                     onBlur={() => setWsNameTouched(true)}
+                    onAnimationEnd={() => setIsInputShaking(false)}
                     placeholder="e.g. European Operations Hub"
                     aria-invalid={wsNameTouched && !validateWorkspaceName(newWsName).isValid}
                     aria-describedby="ws-name-validation-desc"
-                    className={`w-full text-xs bg-slate-50 dark:bg-slate-800 border rounded-lg px-3 py-2 pr-9 text-slate-900 dark:text-white focus:outline-none transition-colors ${
-                      wsNameTouched
+                    className={`w-full text-xs bg-slate-50 dark:bg-slate-800 border rounded-lg px-3 py-2 pr-9 text-slate-900 dark:text-white focus:outline-none transition-all ${
+                      isInputShaking
+                        ? 'border-red-500 ring-4 ring-red-500/50 animate-error-pulse dark:border-red-500'
+                        : wsNameTouched
                         ? validateWorkspaceName(newWsName).isValid
                           ? 'border-emerald-500 dark:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30'
                           : 'border-red-500 dark:border-red-500 focus:ring-2 focus:ring-red-500/30'
@@ -314,7 +532,7 @@ export default function App() {
                       <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                     )}
                     {wsNameTouched && !validateWorkspaceName(newWsName).isValid && (
-                      <AlertCircle className="w-4 h-4 text-red-500" />
+                      <AlertCircle className={`w-4 h-4 text-red-500 ${isInputShaking ? 'animate-bounce' : ''}`} />
                     )}
                   </div>
                 </div>
@@ -389,6 +607,7 @@ export default function App() {
                     setNewWsName('');
                     setNewWsDesc('');
                     setWsNameTouched(false);
+                    setIsInputShaking(false);
                   }}
                   className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
                 >
@@ -396,8 +615,7 @@ export default function App() {
                 </button>
                 <button
                   type="submit"
-                  disabled={wsNameTouched && !validateWorkspaceName(newWsName).isValid}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   Create Workspace
                 </button>

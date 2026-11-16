@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Entity Validation Helpers
+    function isValidWorkspace(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() >= 3 && data.name.size() <= 64
+        && data.region is string && data.region.size() <= 64;
+    }
+
+    function isValidDocument(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 128
+        && data.content is string && data.content.size() <= 65536
+        && data.updatedAt is string;
+    }
+
+    function isValidCalendarEvent(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 128
+        && data.startTime is string
+        && data.endTime is string
+        && (data.provider == 'google' || data.provider == 'outlook' || data.provider == 'internal');
+    }
+
+    function isValidWorkflow(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 128
+        && data.active is bool;
+    }
+
+    function isValidActivity(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.type is string
+        && (data.type == 'document_change' || data.type == 'member_join' || data.type == 'workflow_trigger' || data.type == 'workspace_create')
+        && data.title is string && data.title.size() <= 256
+        && data.timestamp is string
+        && data.actorName is string && data.actorName.size() <= 128;
+    }
+
+    // Workspaces Collection
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(workspaceId) && isValidWorkspace(incoming());
+      allow update: if isSignedIn() && isValidId(workspaceId) && isValidWorkspace(incoming())
+        && incoming().id == existing().id;
+      allow delete: if isSignedIn() && isValidId(workspaceId);
+    }
+
+    // Documents Collection
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(documentId) && isValidDocument(incoming());
+      allow update: if isSignedIn() && isValidId(documentId) && isValidDocument(incoming())
+        && incoming().id == existing().id;
+      allow delete: if isSignedIn() && isValidId(documentId);
+    }
+
+    // Calendar Events Collection
+    match /events/{eventId} {
+      allow get: if isValidId(eventId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(eventId) && isValidCalendarEvent(incoming());
+      allow update: if isSignedIn() && isValidId(eventId) && isValidCalendarEvent(incoming())
+        && incoming().id == existing().id;
+      allow delete: if isSignedIn() && isValidId(eventId);
+    }
+
+    // Workflows Collection
+    match /workflows/{workflowId} {
+      allow get: if isValidId(workflowId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(workflowId) && isValidWorkflow(incoming());
+      allow update: if isSignedIn() && isValidId(workflowId) && isValidWorkflow(incoming())
+        && incoming().id == existing().id;
+      allow delete: if isSignedIn() && isValidId(workflowId);
+    }
+
+    // Activities Collection (Real-time Team Activity Log)
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId);
+      allow list: if true;
+      allow create: if isValidId(activityId) && isValidActivity(incoming());
+      allow update: if isSignedIn() && isValidId(activityId) && isValidActivity(incoming())
+        && incoming().id == existing().id;
+      allow delete: if isSignedIn() && isValidId(activityId);
+    }
+
+    // Test Connection Path (for boot check)
+    match /test/{testId} {
+      allow read: if isValidId(testId);
+    }
+  }
+}

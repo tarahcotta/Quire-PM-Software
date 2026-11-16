@@ -4,14 +4,16 @@
  */
 
 import React from 'react';
-import { LayoutDashboard, FolderTree, Calendar, Workflow, ShieldCheck, Settings, Users, Network, X } from 'lucide-react';
-import { ViewMode } from '../types';
+import { LayoutDashboard, FolderTree, Calendar, Workflow, ShieldCheck, Settings, Users, Network, Mail, HardDrive, FileSpreadsheet, FileText, Presentation, ListTodo, Globe, MessageSquare, ListChecks, StickyNote, Video, Contact, GraduationCap, X } from 'lucide-react';
+import { ViewMode, WorkspaceActivity } from '../types';
+import { WorkspaceActivityWidget } from './WorkspaceActivity';
 
 interface SidebarProps {
   currentView: ViewMode;
   onSelectView: (view: ViewMode) => void;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
+  activities?: WorkspaceActivity[];
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -19,10 +21,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectView,
   mobileOpen = false,
   onCloseMobile,
+  activities = [],
 }) => {
   const menuItems = [
     { id: 'dashboard' as ViewMode, label: 'Executive Dashboard', icon: LayoutDashboard },
     { id: 'workspace' as ViewMode, label: 'Workspace & Documents', icon: FolderTree },
+    { id: 'classroom' as ViewMode, label: 'Google Classroom', icon: GraduationCap },
+    { id: 'contacts' as ViewMode, label: 'Google Contacts', icon: Contact },
+    { id: 'meet' as ViewMode, label: 'Google Meet', icon: Video },
+    { id: 'chat' as ViewMode, label: 'Google Chat', icon: MessageSquare },
+    { id: 'keep' as ViewMode, label: 'Google Keep', icon: StickyNote },
+    { id: 'forms' as ViewMode, label: 'Google Forms', icon: ListChecks },
+    { id: 'tasks' as ViewMode, label: 'Google Tasks', icon: ListTodo },
+    { id: 'docs' as ViewMode, label: 'Google Docs', icon: FileText },
+    { id: 'sheets' as ViewMode, label: 'Google Sheets', icon: FileSpreadsheet },
+    { id: 'slides' as ViewMode, label: 'Google Slides', icon: Presentation },
+    { id: 'drive' as ViewMode, label: 'Google Drive Files', icon: HardDrive },
+    { id: 'gmail' as ViewMode, label: 'Gmail & Communications', icon: Mail },
+    { id: 'maps' as ViewMode, label: 'Global Offices & Maps', icon: Globe },
     { id: 'team' as ViewMode, label: 'Team Hierarchy & Org Tree', icon: Users },
     { id: 'bridges' as ViewMode, label: 'Workspace Bridges', icon: Network },
     { id: 'calendar' as ViewMode, label: 'Calendar & Sync', icon: Calendar },
@@ -87,6 +103,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           );
         })}
       </nav>
+
+      {/* Real-time Workspace Activity Component */}
+      <WorkspaceActivityWidget activities={activities} />
 
       <div className="p-4 border-t border-slate-800 bg-slate-950/60">
         <div className="flex items-center justify-between text-xs text-slate-300">

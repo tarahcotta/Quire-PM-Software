@@ -1,0 +1,235 @@
+{
+  "entities": {
+    "workspace": {
+      "title": "Workspace",
+      "description": "Enterprise workspace container holding project assets and resources",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique workspace identifier",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "description": "Workspace display name",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "description": {
+          "type": "string",
+          "description": "Workspace purpose description",
+          "maxLength": 256
+        },
+        "region": {
+          "type": "string",
+          "description": "Residency region for compliance",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp of creation"
+        }
+      },
+      "required": ["id", "name", "region"]
+    },
+    "document": {
+      "title": "Document",
+      "description": "Knowledge base document or project specification",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique document identifier",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Document title",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "folderId": {
+          "type": "string",
+          "description": "Parent folder identifier"
+        },
+        "content": {
+          "type": "string",
+          "description": "Document markdown or text content",
+          "maxLength": 65536
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last modification"
+        },
+        "author": {
+          "type": "string",
+          "description": "Name or email of author",
+          "maxLength": 128
+        },
+        "tags": {
+          "type": "array",
+          "description": "Classification tags"
+        },
+        "commentsCount": {
+          "type": "number",
+          "description": "Number of comments attached"
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "User favorite flag"
+        }
+      },
+      "required": ["id", "title", "content", "updatedAt"]
+    },
+    "calendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Synchronized calendar meeting or milestone event",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique event identifier",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Meeting or event title",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "startTime": {
+          "type": "string",
+          "description": "ISO timestamp for event start"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "ISO timestamp for event end"
+        },
+        "provider": {
+          "type": "string",
+          "description": "Provider type (google, outlook, or internal)",
+          "enum": ["google", "outlook", "internal"]
+        },
+        "location": {
+          "type": "string",
+          "description": "Room or virtual meeting URL",
+          "maxLength": 256
+        },
+        "conflictWarning": {
+          "type": "boolean",
+          "description": "Conflict warning flag"
+        },
+        "color": {
+          "type": "string",
+          "description": "Badge color styling class"
+        }
+      },
+      "required": ["id", "title", "startTime", "endTime", "provider"]
+    },
+    "workflow": {
+      "title": "Workflow",
+      "description": "Automation workflow rule",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique rule identifier",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "description": "Rule name",
+          "maxLength": 128
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether automation rule is active"
+        },
+        "runCount": {
+          "type": "number",
+          "description": "Execution count"
+        }
+      },
+      "required": ["id", "name", "active"]
+    },
+    "activity": {
+      "title": "WorkspaceActivity",
+      "description": "Real-time audit log of document changes, member joins, and workflow triggers",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique activity identifier",
+          "maxLength": 128
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of event (document_change, member_join, workflow_trigger, workspace_create)",
+          "enum": ["document_change", "member_join", "workflow_trigger", "workspace_create"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Event headline",
+          "maxLength": 256
+        },
+        "description": {
+          "type": "string",
+          "description": "Contextual details",
+          "maxLength": 512
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "ISO timestamp of event occurrence"
+        },
+        "workspaceId": {
+          "type": "string",
+          "description": "Associated workspace ID",
+          "maxLength": 128
+        },
+        "workspaceName": {
+          "type": "string",
+          "description": "Associated workspace name",
+          "maxLength": 128
+        },
+        "actorName": {
+          "type": "string",
+          "description": "Team member who performed action",
+          "maxLength": 128
+        },
+        "severity": {
+          "type": "string",
+          "description": "Visual severity class",
+          "enum": ["info", "success", "warning"]
+        }
+      },
+      "required": ["id", "type", "title", "timestamp", "actorName"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": "#/entities/workspace",
+      "description": "Collection of enterprise workspaces"
+    },
+    "/documents/{documentId}": {
+      "schema": "#/entities/document",
+      "description": "Collection of enterprise project documents"
+    },
+    "/events/{eventId}": {
+      "schema": "#/entities/calendarEvent",
+      "description": "Collection of synchronized calendar events"
+    },
+    "/workflows/{workflowId}": {
+      "schema": "#/entities/workflow",
+      "description": "Collection of automation workflow rules"
+    },
+    "/activities/{activityId}": {
+      "schema": "#/entities/activity",
+      "description": "Collection of real-time workspace activity log entries"
+    },
+    "/test/{testId}": {
+      "schema": { "$ref": "#/entities/workspace" },
+      "description": "Collection used for testing Firestore connectivity"
+    }
+  }
+}

@@ -7,6 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { Workflow, Play, Plus, Zap, CheckCircle2, Clock, AlertCircle, ToggleLeft, ToggleRight, Sparkles, X } from 'lucide-react';
 import { WorkflowRule, AutomationLog } from '../types';
 import confetti from 'canvas-confetti';
+import { logWorkspaceActivity } from '../services/firebase';
 
 interface WorkflowsViewProps {
   workflows: WorkflowRule[];
@@ -60,6 +61,14 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
       details: `Successfully evaluated trigger "${workflow.trigger.type}" and executed action "${workflow.action.type}".`,
     };
     onUpdateLogs([newLog, ...logs]);
+    logWorkspaceActivity({
+      type: 'workflow_trigger',
+      title: `Workflow: ${workflow.name}`,
+      description: `Evaluated trigger "${workflow.trigger.type}" → executed "${workflow.action.type}"`,
+      workspaceName: 'Automations Hub',
+      actorName: 'Automation Engine',
+      severity: 'info',
+    }).catch(() => {});
 
     onUpdateWorkflows(
       workflows.map((w) =>

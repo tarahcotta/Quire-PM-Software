@@ -7,6 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { Users, UserPlus, ChevronRight, ChevronDown, Mail, Briefcase, Award, Trash2, Plus, Search, Shield, FolderGit2, BatteryCharging, X, Flame, Download } from 'lucide-react';
 import { TeamMember } from '../types';
 import { RadarChart } from './RadarChart';
+import { logWorkspaceActivity } from '../services/firebase';
 
 interface TeamHierarchyViewProps {
   teamMembers: TeamMember[];
@@ -81,6 +82,15 @@ export const TeamHierarchyView: React.FC<TeamHierarchyViewProps> = ({
     };
 
     onUpdateTeam([...teamMembers, newMember]);
+    logWorkspaceActivity({
+      type: 'member_join',
+      title: `${newMember.name} joined the organization`,
+      description: `Assigned role "${newMember.assignedRole}" in ${newMember.department}`,
+      workspaceName: newMember.department,
+      actorName: newMember.name,
+      severity: 'success',
+    }).catch(() => {});
+
     setShowAddModal(false);
     setNewName('');
     setNewTitle('');

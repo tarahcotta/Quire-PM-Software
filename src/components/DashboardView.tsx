@@ -163,6 +163,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => onSelectView('maps')}
+            className="px-4 py-2.5 text-xs font-semibold text-slate-100 bg-white/10 border border-white/20 rounded-xl hover:bg-white/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white min-h-[40px]"
+          >
+            Global Office Map
+          </button>
+          <button
+            type="button"
             onClick={() => onSelectView('calendar')}
             className="px-4 py-2.5 text-xs font-semibold text-slate-100 bg-white/10 border border-white/20 rounded-xl hover:bg-white/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white min-h-[40px]"
           >

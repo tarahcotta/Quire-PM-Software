@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Search, FolderTree, Calendar, Workflow, ShieldCheck, Users, Plus, X, ArrowRight } from 'lucide-react';
+import { Search, FolderTree, Calendar, Workflow, ShieldCheck, Users, Mail, HardDrive, Plus, X, ArrowRight, ListChecks, StickyNote, Video, Contact, GraduationCap } from 'lucide-react';
 import { ViewMode, DocumentItem } from '../types';
 
 interface CommandPaletteProps {
@@ -107,6 +107,104 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 <span className="flex items-center gap-2">
                   <FolderTree className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                   Go to Workspace & Folder Tree
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectView('gmail');
+                  onClose();
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <span className="flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-red-600 dark:text-red-400" aria-hidden="true" />
+                  Open Gmail Workspace & Communications
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectView('drive');
+                  onClose();
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <span className="flex items-center gap-2">
+                  <HardDrive className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  Browse Google Drive Files & Assets
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectView('forms');
+                  onClose();
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <span className="flex items-center gap-2">
+                  <ListChecks className="w-4 h-4 text-purple-600 dark:text-purple-400" aria-hidden="true" />
+                  Manage Google Forms & Response Audits
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectView('keep');
+                  onClose();
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <span className="flex items-center gap-2">
+                  <StickyNote className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  Open Google Keep Notes & Runbooks
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectView('meet');
+                  onClose();
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <span className="flex items-center gap-2">
+                  <Video className="w-4 h-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+                  Launch Google Meet Video Conferences
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectView('contacts');
+                  onClose();
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <span className="flex items-center gap-2">
+                  <Contact className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                  Browse Google Contacts & Corporate Directory
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectView('classroom');
+                  onClose();
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <span className="flex items-center gap-2">
+                  <GraduationCap className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  Open Google Classroom Courses & Coursework
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
               </button>
