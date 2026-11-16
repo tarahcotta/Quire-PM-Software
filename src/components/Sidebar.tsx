@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { LayoutDashboard, FolderTree, Calendar, Workflow, ShieldCheck, Settings, Users, Network, Mail, HardDrive, FileSpreadsheet, FileText, Presentation, ListTodo, Globe, MessageSquare, ListChecks, StickyNote, Video, Contact, GraduationCap, X } from 'lucide-react';
+import { LayoutDashboard, FolderTree, Calendar, Workflow, ShieldCheck, Settings, Users, Network, Mail, HardDrive, FileSpreadsheet, FileText, Presentation, ListTodo, Globe, MessageSquare, ListChecks, StickyNote, Video, Contact, GraduationCap, Layers, X } from 'lucide-react';
 import { ViewMode, WorkspaceActivity } from '../types';
 import { WorkspaceActivityWidget } from './WorkspaceActivity';
 
@@ -26,6 +26,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const menuItems = [
     { id: 'dashboard' as ViewMode, label: 'Executive Dashboard', icon: LayoutDashboard },
     { id: 'workspace' as ViewMode, label: 'Workspace & Documents', icon: FolderTree },
+    { id: 'templates' as ViewMode, label: 'Workspace Templates', icon: Layers },
     { id: 'classroom' as ViewMode, label: 'Google Classroom', icon: GraduationCap },
     { id: 'contacts' as ViewMode, label: 'Google Contacts', icon: Contact },
     { id: 'meet' as ViewMode, label: 'Google Meet', icon: Video },

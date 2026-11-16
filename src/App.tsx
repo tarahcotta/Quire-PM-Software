@@ -31,6 +31,7 @@ import { GoogleKeepView } from './components/GoogleKeepView';
 import { GoogleMeetView } from './components/GoogleMeetView';
 import { GoogleContactsView } from './components/GoogleContactsView';
 import { GoogleClassroomView } from './components/GoogleClassroomView';
+import { WorkspaceTemplatesView } from './components/WorkspaceTemplatesView';
 import {
   subscribeWorkspaces,
   saveWorkspaceToFirestore,
@@ -372,6 +373,18 @@ export default function App() {
               onUpdateDocuments={handleUpdateDocuments}
               selectedDocId={selectedDocId}
               onSelectDocId={setSelectedDocId}
+            />
+          )}
+
+          {currentView === 'templates' && (
+            <WorkspaceTemplatesView
+              folders={folders}
+              documents={documents}
+              onUpdateDocuments={handleUpdateDocuments}
+              onSelectDocId={setSelectedDocId}
+              onSelectView={setCurrentView}
+              workspaces={workspaces}
+              activeWorkspace={activeWorkspace}
             />
           )}
 

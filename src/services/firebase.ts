@@ -14,6 +14,7 @@ import {
   setDoc,
   deleteDoc,
   getDocs,
+  enableIndexedDbPersistence,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { Workspace, DocumentItem, CalendarEvent, WorkflowRule, WorkspaceActivity } from '../types';
@@ -24,6 +25,28 @@ export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getA
 // CRITICAL: Must use firestoreDatabaseId from configuration
 export const db = getFirestore(app, (firebaseConfig as any).firestoreDatabaseId);
 export const auth = getAuth(app);
+
+// Enable offline IndexedDb persistence so users can view and edit document structures offline
+export let isIndexedDbPersistenceActive = false;
+
+if (typeof window !== 'undefined') {
+  enableIndexedDbPersistence(db)
+    .then(() => {
+      isIndexedDbPersistenceActive = true;
+      console.log('Firestore IndexedDB persistence enabled: Offline view and edit support active.');
+    })
+    .catch((err) => {
+      if (err.code === 'failed-precondition') {
+        // Multiple tabs open, persistence can only be enabled in one tab at a time.
+        console.warn('Firestore IndexedDB persistence notice: Multiple tabs open. Active in primary tab.');
+      } else if (err.code === 'unimplemented') {
+        // Browser lacks IndexedDB support
+        console.warn('Firestore IndexedDB persistence not supported in this browser environment.');
+      } else {
+        console.warn('Firestore IndexedDB persistence error:', err);
+      }
+    });
+}
 
 // Operation types for mandatory error reporting
 export enum OperationType {

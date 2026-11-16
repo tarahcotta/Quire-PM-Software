@@ -1,4 +1,4 @@
-export type ViewMode = 'workspace' | 'calendar' | 'workflows' | 'rbac' | 'dashboard' | 'settings' | 'team' | 'bridges' | 'gmail' | 'drive' | 'maps' | 'sheets' | 'docs' | 'slides' | 'tasks' | 'chat' | 'forms' | 'keep' | 'meet' | 'contacts' | 'classroom';
+export type ViewMode = 'workspace' | 'calendar' | 'workflows' | 'rbac' | 'dashboard' | 'settings' | 'team' | 'bridges' | 'gmail' | 'drive' | 'maps' | 'sheets' | 'docs' | 'slides' | 'tasks' | 'chat' | 'forms' | 'keep' | 'meet' | 'contacts' | 'classroom' | 'templates';
 
 export interface GoogleChatSpace {
   name: string;
@@ -587,3 +587,24 @@ export interface GoogleClassroomStudent {
   userId: string;
   profile?: GoogleClassroomUserProfile;
 }
+
+export type TemplateCategory =
+  | 'Strategy & Proposals'
+  | 'Technical Specs'
+  | 'Operations & Runbooks'
+  | 'Compliance & Safety'
+  | 'Agile & Meetings';
+
+export interface WorkspaceTemplate {
+  id: string;
+  name: string;
+  category: TemplateCategory;
+  description: string;
+  tags: string[];
+  estimatedReadTime: string;
+  defaultFolderId: string;
+  defaultTitle: string;
+  content: string;
+  sectionsCount: number;
+}
+

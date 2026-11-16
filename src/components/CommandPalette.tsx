@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Search, FolderTree, Calendar, Workflow, ShieldCheck, Users, Mail, HardDrive, Plus, X, ArrowRight, ListChecks, StickyNote, Video, Contact, GraduationCap } from 'lucide-react';
+import { Search, FolderTree, Calendar, Workflow, ShieldCheck, Users, Mail, HardDrive, Plus, X, ArrowRight, ListChecks, StickyNote, Video, Contact, GraduationCap, Layers } from 'lucide-react';
 import { ViewMode, DocumentItem } from '../types';
 
 interface CommandPaletteProps {
@@ -107,6 +107,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 <span className="flex items-center gap-2">
                   <FolderTree className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                   Go to Workspace & Folder Tree
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectView('templates');
+                  onClose();
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <span className="flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                  Browse Workspace Templates & RFC Blueprints
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
               </button>
