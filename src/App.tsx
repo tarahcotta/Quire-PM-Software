@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ViewMode, FolderItem, DocumentItem, CalendarEvent, WorkflowRule, RoleDefinition, AutomationLog, TeamMember, Workspace, WorkspaceBridge, WorkspaceActivity } from './types';
 import { CURRENT_USER, INITIAL_FOLDERS, INITIAL_DOCUMENTS, INITIAL_CALENDAR_EVENTS, INITIAL_WORKFLOWS, INITIAL_ROLES, INITIAL_LOGS, INITIAL_TEAM_MEMBERS, INITIAL_WORKSPACES, INITIAL_BRIDGES } from './mockData';
 import { Navbar } from './components/Navbar';
@@ -31,6 +31,13 @@ import { GoogleKeepView } from './components/GoogleKeepView';
 import { GoogleMeetView } from './components/GoogleMeetView';
 import { GoogleContactsView } from './components/GoogleContactsView';
 import { GoogleClassroomView } from './components/GoogleClassroomView';
+import { WorkspaceFeaturesModal } from './components/WorkspaceFeaturesModal';
+import {
+  CreateWorkspaceModal,
+  WORKSPACE_NAME_REGEX,
+  WORKSPACE_NAME_PATTERN,
+  validateWorkspaceName,
+} from './components/CreateWorkspaceModal';
 import {
   subscribeWorkspaces,
   saveWorkspaceToFirestore,
@@ -42,37 +49,8 @@ import {
   logWorkspaceActivity,
   INITIAL_ACTIVITIES,
 } from './services/firebase';
-import { Plus, X, Layers, CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react';
 
-// Enterprise Workspace Naming Standard:
-// - Length between 3 and 64 characters
-// - Starts and ends with an alphanumeric character (letter or number)
-// - Contains only letters, numbers, spaces, hyphens (-), and underscores (_)
-export const WORKSPACE_NAME_REGEX = /^[A-Za-z0-9](?:[A-Za-z0-9\s\-_]{1,62}[A-Za-z0-9])$/;
-export const WORKSPACE_NAME_PATTERN = "^[A-Za-z0-9](?:[A-Za-z0-9\\s\\-_]{1,62}[A-Za-z0-9])$";
-
-export const validateWorkspaceName = (name: string): { isValid: boolean; error: string | null } => {
-  const trimmed = name.trim();
-  if (!trimmed) {
-    return { isValid: false, error: 'Workspace name is required.' };
-  }
-  if (trimmed.length < 3) {
-    return { isValid: false, error: 'Must be at least 3 characters.' };
-  }
-  if (trimmed.length > 64) {
-    return { isValid: false, error: 'Cannot exceed 64 characters.' };
-  }
-  if (!/^[A-Za-z0-9]/.test(trimmed)) {
-    return { isValid: false, error: 'Must begin with a letter or number.' };
-  }
-  if (!/[A-Za-z0-9]$/.test(trimmed)) {
-    return { isValid: false, error: 'Must end with a letter or number (no trailing space, hyphen, or underscore).' };
-  }
-  if (!WORKSPACE_NAME_REGEX.test(trimmed)) {
-    return { isValid: false, error: 'Only letters, numbers, spaces, hyphens (-), and underscores (_) are allowed.' };
-  }
-  return { isValid: true, error: null };
-};
+export { WORKSPACE_NAME_REGEX, WORKSPACE_NAME_PATTERN, validateWorkspaceName };
 
 export default function App() {
   const [currentView, setCurrentView] = useState<ViewMode>('dashboard');
@@ -81,15 +59,8 @@ export default function App() {
   const [calendarOpenAddModal, setCalendarOpenAddModal] = useState(false);
   const [aiCoPilotOpen, setAICoPilotOpen] = useState(false);
   const [createWorkspaceModalOpen, setCreateWorkspaceModalOpen] = useState(false);
+  const [workspaceFeaturesModalOpen, setWorkspaceFeaturesModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  // New Workspace form state & validation
-  const [newWsName, setNewWsName] = useState('');
-  const [newWsDesc, setNewWsDesc] = useState('');
-  const [newWsRegion, setNewWsRegion] = useState('us-east-1 (N. Virginia)');
-  const [wsNameTouched, setWsNameTouched] = useState(false);
-  const [isInputShaking, setIsInputShaking] = useState(false);
-  const wsInputRef = useRef<HTMLInputElement | null>(null);
 
   // Google Maps Quota Defense State
   const [quotaExceeded, setQuotaExceeded] = useState(false);
@@ -125,6 +96,51 @@ export default function App() {
     }
   };
 
+  // Switch workspace and ensure current view is permitted in target workspace
+  const handleSelectWorkspace = (ws: Workspace) => {
+    setActiveWorkspace(ws);
+    // If the active view is disabled in target workspace, navigate to dashboard
+    if (
+      ws.enabledFeatures &&
+      ws.enabledFeatures.length > 0 &&
+      !ws.enabledFeatures.includes(currentView) &&
+      currentView !== 'settings'
+    ) {
+      setCurrentView('dashboard');
+    }
+  };
+
+  // Update features per workspace and sync to Firestore
+  const handleUpdateWorkspaceFeatures = (workspaceId: string, newFeatures: ViewMode[]) => {
+    const updatedWorkspaces = workspaces.map((ws) =>
+      ws.id === workspaceId ? { ...ws, enabledFeatures: newFeatures } : ws
+    );
+    setWorkspaces(updatedWorkspaces);
+
+    if (activeWorkspace.id === workspaceId) {
+      const updatedActive = { ...activeWorkspace, enabledFeatures: newFeatures };
+      setActiveWorkspace(updatedActive);
+      if (!newFeatures.includes(currentView) && currentView !== 'settings') {
+        setCurrentView('dashboard');
+      }
+    }
+
+    const targetWs = updatedWorkspaces.find((w) => w.id === workspaceId);
+    if (targetWs) {
+      saveWorkspaceToFirestore(targetWs).catch((err) =>
+        console.warn('Could not save workspace features:', err)
+      );
+      logWorkspaceActivity({
+        type: 'workflow_trigger',
+        title: `Features Configured: ${targetWs.name}`,
+        description: `Updated module profile (${newFeatures.length} active features)`,
+        workspaceName: targetWs.name,
+        actorName: CURRENT_USER.name,
+        severity: 'info',
+      }).catch(() => {});
+    }
+  };
+
   // Keyboard shortcut Cmd+K / Ctrl+K
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -134,18 +150,23 @@ export default function App() {
       }
       if (e.key === 'Escape') {
         if (createWorkspaceModalOpen) setCreateWorkspaceModalOpen(false);
+        if (workspaceFeaturesModalOpen) setWorkspaceFeaturesModalOpen(false);
         if (mobileMenuOpen) setMobileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [createWorkspaceModalOpen, mobileMenuOpen]);
+  }, [createWorkspaceModalOpen, workspaceFeaturesModalOpen, mobileMenuOpen]);
 
   // Firestore real-time synchronization
   useEffect(() => {
     const unsubWs = subscribeWorkspaces((remoteWs) => {
       if (remoteWs && remoteWs.length > 0) {
         setWorkspaces(remoteWs);
+        setActiveWorkspace((prev) => {
+          const matching = remoteWs.find((w) => w.id === prev.id);
+          return matching || prev;
+        });
       }
     });
     const unsubDocs = subscribeDocuments((remoteDocs) => {
@@ -172,45 +193,38 @@ export default function App() {
     };
   }, []);
 
-  const handleCreateWorkspace = (e: React.FormEvent) => {
-    e.preventDefault();
-    setWsNameTouched(true);
-    const validation = validateWorkspaceName(newWsName);
-    if (!validation.isValid) {
-      // Immediate negative reinforcement: shake animation & focus
-      setIsInputShaking(false);
-      setTimeout(() => {
-        setIsInputShaking(true);
-        wsInputRef.current?.focus();
-      }, 10);
-      return;
-    }
-
-    const newWs: Workspace = {
-      id: `ws_${Date.now()}`,
-      name: newWsName.trim(),
-      description: newWsDesc.trim() || 'New enterprise workspace container.',
-      region: newWsRegion,
-      createdAt: new Date().toISOString(),
-    };
-
-    setWorkspaces([...workspaces, newWs]);
+  const handleCreateWorkspace = (
+    newWs: Workspace,
+    createdFolders: FolderItem[],
+    createdDocuments: DocumentItem[]
+  ) => {
+    setWorkspaces((prev) => [...prev, newWs]);
     setActiveWorkspace(newWs);
     saveWorkspaceToFirestore(newWs).catch((err) => console.warn('Could not save workspace to Firestore:', err));
+
+    if (createdFolders.length > 0) {
+      setFolders((prev) => [...prev, ...createdFolders]);
+    }
+
+    if (createdDocuments.length > 0) {
+      setDocuments((prev) => [...createdDocuments, ...prev]);
+      createdDocuments.forEach((doc) => {
+        saveDocumentToFirestore(doc).catch((err) => console.warn('Could not save template doc to Firestore:', err));
+      });
+      setSelectedDocId(createdDocuments[0].id);
+      setCurrentView('workspace');
+    }
+
     logWorkspaceActivity({
       type: 'workflow_trigger',
       title: `Workspace Created: ${newWs.name}`,
-      description: `Provisioned in cloud region ${newWs.region}`,
+      description: `Provisioned in cloud region ${newWs.region} with ${createdFolders.length} folders and ${createdDocuments.length} starter documents`,
       workspaceName: newWs.name,
       actorName: CURRENT_USER.name,
       severity: 'success',
     }).catch(() => {});
 
     setCreateWorkspaceModalOpen(false);
-    setNewWsName('');
-    setNewWsDesc('');
-    setWsNameTouched(false);
-    setIsInputShaking(false);
   };
 
   const handleCreateNewDoc = () => {
@@ -338,8 +352,9 @@ export default function App() {
         currentUser={CURRENT_USER}
         workspaces={workspaces}
         activeWorkspace={activeWorkspace}
-        onSelectWorkspace={setActiveWorkspace}
+        onSelectWorkspace={handleSelectWorkspace}
         onOpenCreateWorkspaceModal={() => setCreateWorkspaceModalOpen(true)}
+        onOpenWorkspaceFeaturesModal={() => setWorkspaceFeaturesModalOpen(true)}
         darkMode={darkMode}
         onToggleDarkMode={toggleDarkMode}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
@@ -354,6 +369,8 @@ export default function App() {
           mobileOpen={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
           activities={activities}
+          activeWorkspace={activeWorkspace}
+          onOpenCustomizeFeatures={() => setWorkspaceFeaturesModalOpen(true)}
         />
 
         <main id="main-content" className="flex-1 flex flex-col overflow-hidden focus:outline-none" tabIndex={-1}>
@@ -461,180 +478,25 @@ export default function App() {
             <GoogleClassroomView workspaces={workspaces} />
           )}
 
-          {currentView === 'settings' && <SettingsView />}
+          {currentView === 'settings' && (
+            <SettingsView
+              workspaces={workspaces}
+              activeWorkspace={activeWorkspace}
+              onUpdateWorkspaceFeatures={handleUpdateWorkspaceFeatures}
+              onOpenCustomizeFeatures={() => setWorkspaceFeaturesModalOpen(true)}
+              onSelectWorkspace={handleSelectWorkspace}
+            />
+          )}
         </main>
       </div>
 
-      {/* Create Workspace Modal */}
-      {createWorkspaceModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-workspace-modal-title"
-        >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0" aria-hidden="true">
-                  <Layers className="w-4 h-4" />
-                </div>
-                <h2 id="create-workspace-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
-                  Create New Workspace
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCreateWorkspaceModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                aria-label="Close modal"
-              >
-                <X className="w-5 h-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleCreateWorkspace}
-              className="space-y-4"
-              noValidate
-            >
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label htmlFor="ws-name-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Workspace Name <span className="text-indigo-600 dark:text-indigo-400">*</span>
-                  </label>
-                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                    {newWsName.trim().length}/64 chars
-                  </span>
-                </div>
-
-                <div className={`relative ${isInputShaking ? 'animate-shake' : ''}`}>
-                  <input
-                    ref={wsInputRef}
-                    id="ws-name-input"
-                    type="text"
-                    required
-                    minLength={3}
-                    maxLength={64}
-                    pattern={WORKSPACE_NAME_PATTERN}
-                    value={newWsName}
-                    onChange={(e) => {
-                      setNewWsName(e.target.value);
-                      if (!wsNameTouched) setWsNameTouched(true);
-                      if (isInputShaking) setIsInputShaking(false);
-                    }}
-                    onBlur={() => setWsNameTouched(true)}
-                    onAnimationEnd={() => setIsInputShaking(false)}
-                    placeholder="e.g. European Operations Hub"
-                    aria-invalid={wsNameTouched && !validateWorkspaceName(newWsName).isValid}
-                    aria-describedby="ws-name-validation-desc"
-                    className={`w-full text-xs bg-slate-50 dark:bg-slate-800 border rounded-lg px-3 py-2 pr-9 text-slate-900 dark:text-white focus:outline-none transition-all ${
-                      isInputShaking
-                        ? 'border-red-500 ring-4 ring-red-500/50 animate-error-pulse dark:border-red-500'
-                        : wsNameTouched
-                        ? validateWorkspaceName(newWsName).isValid
-                          ? 'border-emerald-500 dark:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30'
-                          : 'border-red-500 dark:border-red-500 focus:ring-2 focus:ring-red-500/30'
-                        : 'border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500'
-                    }`}
-                  />
-                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">
-                    {wsNameTouched && validateWorkspaceName(newWsName).isValid && (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                    )}
-                    {wsNameTouched && !validateWorkspaceName(newWsName).isValid && (
-                      <AlertCircle className={`w-4 h-4 text-red-500 ${isInputShaking ? 'animate-bounce' : ''}`} />
-                    )}
-                  </div>
-                </div>
-
-                {/* Validation Error Message */}
-                {wsNameTouched && !validateWorkspaceName(newWsName).isValid && validateWorkspaceName(newWsName).error && (
-                  <div id="ws-name-validation-desc" className="flex items-start gap-1.5 text-[11px] text-red-600 dark:text-red-400 mt-1.5" role="alert">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{validateWorkspaceName(newWsName).error}</span>
-                  </div>
-                )}
-
-                {/* Enterprise Naming Standards Checklist */}
-                <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-200/80 dark:border-slate-700/80 text-[11px] text-slate-600 dark:text-slate-400 space-y-1 mt-2">
-                  <div className="flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300 text-[11px]">
-                    <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-                    <span>Enterprise Naming Standards:</span>
-                  </div>
-                  <ul className="space-y-1 pl-1 text-[10.5px]">
-                    <li className={`flex items-center gap-1.5 ${newWsName.trim().length >= 3 && newWsName.trim().length <= 64 ? 'text-emerald-700 dark:text-emerald-400 font-medium' : 'text-slate-500 dark:text-slate-400'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${newWsName.trim().length >= 3 && newWsName.trim().length <= 64 ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} aria-hidden="true" />
-                      <span>3 to 64 characters long</span>
-                    </li>
-                    <li className={`flex items-center gap-1.5 ${newWsName.trim().length > 0 && /^[A-Za-z0-9]/.test(newWsName.trim()) && /[A-Za-z0-9]$/.test(newWsName.trim()) ? 'text-emerald-700 dark:text-emerald-400 font-medium' : 'text-slate-500 dark:text-slate-400'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${newWsName.trim().length > 0 && /^[A-Za-z0-9]/.test(newWsName.trim()) && /[A-Za-z0-9]$/.test(newWsName.trim()) ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} aria-hidden="true" />
-                      <span>Begins and ends with an alphanumeric character (A-Z, 0-9)</span>
-                    </li>
-                    <li className={`flex items-center gap-1.5 ${newWsName.trim().length > 0 && /^[A-Za-z0-9\s\-_]+$/.test(newWsName.trim()) ? 'text-emerald-700 dark:text-emerald-400 font-medium' : 'text-slate-500 dark:text-slate-400'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${newWsName.trim().length > 0 && /^[A-Za-z0-9\s\-_]+$/.test(newWsName.trim()) ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} aria-hidden="true" />
-                      <span>Allowed characters: letters, numbers, spaces, hyphens (-), underscores (_)</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="ws-desc-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Description
-                </label>
-                <input
-                  id="ws-desc-input"
-                  type="text"
-                  value={newWsDesc}
-                  onChange={(e) => setNewWsDesc(e.target.value)}
-                  placeholder="Describe the purpose of this workspace container..."
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="ws-region-select" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Cloud Region Residency
-                </label>
-                <select
-                  id="ws-region-select"
-                  value={newWsRegion}
-                  onChange={(e) => setNewWsRegion(e.target.value)}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="us-east-1 (N. Virginia)">us-east-1 (N. Virginia)</option>
-                  <option value="eu-west-1 (Ireland)">eu-west-1 (Ireland)</option>
-                  <option value="ap-northeast-1 (Tokyo)">ap-northeast-1 (Tokyo)</option>
-                  <option value="sa-east-1 (São Paulo)">sa-east-1 (São Paulo)</option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCreateWorkspaceModalOpen(false);
-                    setNewWsName('');
-                    setNewWsDesc('');
-                    setWsNameTouched(false);
-                    setIsInputShaking(false);
-                  }}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                >
-                  Create Workspace
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Create Workspace Modal with Pre-built & Custom Templates */}
+      <CreateWorkspaceModal
+        isOpen={createWorkspaceModalOpen}
+        onClose={() => setCreateWorkspaceModalOpen(false)}
+        currentUser={CURRENT_USER}
+        onCreateWorkspace={handleCreateWorkspace}
+      />
 
       <CommandPalette
         isOpen={commandPaletteOpen}
@@ -644,8 +506,19 @@ export default function App() {
         onSelectDocument={setSelectedDocId}
         onCreateNewDoc={handleCreateNewDoc}
         onNewCalendarEvent={handleNewCalendarEvent}
+        onOpenCustomizeFeatures={() => setWorkspaceFeaturesModalOpen(true)}
+        onOpenCreateWorkspace={() => setCreateWorkspaceModalOpen(true)}
         darkMode={darkMode}
         onToggleDarkMode={toggleDarkMode}
+      />
+
+      <WorkspaceFeaturesModal
+        isOpen={workspaceFeaturesModalOpen}
+        onClose={() => setWorkspaceFeaturesModalOpen(false)}
+        workspaces={workspaces}
+        activeWorkspaceId={activeWorkspace.id}
+        onUpdateWorkspaceFeatures={handleUpdateWorkspaceFeatures}
+        onSelectWorkspace={handleSelectWorkspace}
       />
 
       <AICoPilotModal

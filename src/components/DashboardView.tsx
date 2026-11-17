@@ -24,6 +24,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { DocumentItem, CalendarEvent, WorkflowRule } from '../types';
+import { WorkspaceActivityBarChart } from './WorkspaceActivityBarChart';
 
 interface DashboardViewProps {
   documents: DocumentItem[];
@@ -247,6 +248,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </button>
       </div>
+
+      {/* 7-Day Workspace Activity Levels D3 Bar Chart Section */}
+      <WorkspaceActivityBarChart
+        documents={documents}
+        events={events}
+        onSelectView={onSelectView}
+      />
 
       {/* Recent Documents & Activity Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 min-w-0">

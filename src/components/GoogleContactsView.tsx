@@ -41,6 +41,8 @@ import {
   searchGoogleContacts,
   ContactsApiError
 } from '../services/contactsService';
+import { sendMessage } from '../services/gmailService';
+import { logWorkspaceActivity } from '../services/firebase';
 import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleContactsViewProps {
@@ -140,6 +142,97 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState<boolean>(false);
   const [contactToDelete, setContactToDelete] = useState<GoogleContact | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
+
+  // In-App Email Compose & Send Modal State
+  const [emailModalOpen, setEmailModalOpen] = useState<boolean>(false);
+  const [emailTo, setEmailTo] = useState<string>('');
+  const [emailToName, setEmailToName] = useState<string>('');
+  const [emailCc, setEmailCc] = useState<string>('');
+  const [emailBcc, setEmailBcc] = useState<string>('');
+  const [emailSubject, setEmailSubject] = useState<string>('');
+  const [emailBody, setEmailBody] = useState<string>('');
+  const [showCcBcc, setShowCcBcc] = useState<boolean>(false);
+  const [confirmSendOpen, setConfirmSendOpen] = useState<boolean>(false);
+  const [isSendingEmail, setIsSendingEmail] = useState<boolean>(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+
+  const handleOpenSendEmailModal = (toEmail: string, toName: string) => {
+    setEmailTo(toEmail);
+    setEmailToName(toName);
+    setEmailCc('');
+    setEmailBcc('');
+    setEmailSubject(`[NexusPM] Sync with ${toName}`);
+    setEmailBody(`Hi ${toName},\n\nReaching out regarding our upcoming milestone schedule and workspace specifications.\n\nBest regards,\nNexusPM Operations`);
+    setShowCcBcc(false);
+    setEmailError(null);
+    setConfirmSendOpen(false);
+    setEmailModalOpen(true);
+  };
+
+  const handleApplyEmailTemplate = (templateType: 'status' | 'review' | 'followup') => {
+    if (templateType === 'status') {
+      setEmailSubject(`[Status Update] Workspace Delivery & Architecture Milestones`);
+      setEmailBody(`Hi ${emailToName || 'there'},\n\nHere is a quick status summary of our current sprint deliverables:\n- Architecture specifications: In Review\n- Event pipeline synchronization: Completed\n- Compliance & RBAC matrix: Operational\n\nPlease let me know if you need any further details.\n\nBest regards,\nNexusPM Engineering`);
+    } else if (templateType === 'review') {
+      setEmailSubject(`[Review Request] Technical Specification & Integration Proposal`);
+      setEmailBody(`Hi ${emailToName || 'there'},\n\nCould you please review the attached workspace specification and architecture document when you have a moment?\n\nKey areas for feedback:\n1. Cloud region latency benchmarks\n2. Service level agreement adherence\n\nThanks,\nNexusPM Team`);
+    } else if (templateType === 'followup') {
+      setEmailSubject(`[Follow-up] Action Items from Workspace Review`);
+      setEmailBody(`Hi ${emailToName || 'there'},\n\nFollowing up on our recent sync. The recorded action items have been documented in the workspace.\n\nNext check-in scheduled for tomorrow at 10:00 AM UTC.\n\nBest,\nNexusPM Platform`);
+    }
+  };
+
+  const handleInitiateSend = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailTo.trim()) {
+      setEmailError('Recipient email address is required.');
+      return;
+    }
+    if (!emailSubject.trim()) {
+      setEmailError('Email subject line is required.');
+      return;
+    }
+    setEmailError(null);
+    // Mandatory confirmation step per workspace-integration skill
+    setConfirmSendOpen(true);
+  };
+
+  const handleExecuteSend = async () => {
+    setIsSendingEmail(true);
+    setEmailError(null);
+    try {
+      await sendMessage({
+        to: emailTo.trim(),
+        cc: emailCc.trim() || undefined,
+        bcc: emailBcc.trim() || undefined,
+        subject: emailSubject.trim(),
+        body: emailBody,
+      });
+
+      setConfirmSendOpen(false);
+      setEmailModalOpen(false);
+      setStatusMessage({
+        text: `Email successfully sent to ${emailTo.trim()} via Gmail!`,
+        type: 'success',
+      });
+      setTimeout(() => setStatusMessage(null), 5000);
+
+      logWorkspaceActivity({
+        type: 'workflow_trigger',
+        title: `Email Dispatched: ${emailSubject.trim()}`,
+        description: `Sent directly to ${emailTo.trim()} via Google Workspace Gmail API`,
+        workspaceName: selectedContact?.workspaceName || 'Global Cloud Architecture',
+        actorName: 'Operator',
+        severity: 'success',
+      }).catch(() => {});
+    } catch (err: any) {
+      console.error('Failed to send email:', err);
+      setEmailError(err.message || 'Failed to dispatch email. Please verify Google authentication and permissions.');
+      setConfirmSendOpen(false);
+    } finally {
+      setIsSendingEmail(false);
+    }
+  };
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthState((_user, hasToken) => {
@@ -785,15 +878,20 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
                     </a>
 
                     <a
-                      href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
-                        selectedContact.emailAddresses?.[0]?.value || ''
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors shadow-2xs"
+                      href="#send-email"
+                      role="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleOpenSendEmailModal(
+                          selectedContact.emailAddresses?.[0]?.value || '',
+                          selectedContact.names?.[0]?.displayName || 'Contact'
+                        );
+                      }}
+                      className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500 border border-rose-600 dark:border-rose-500 rounded-lg shadow-sm hover:shadow-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 shrink-0"
+                      title={`Send email directly to ${selectedContact.names?.[0]?.displayName || 'contact'} from inside the app`}
                     >
                       <Mail className="w-3.5 h-3.5" />
-                      Open Gmail Composer
+                      <span>Send Email (In-App)</span>
                     </a>
 
                     <a
@@ -1085,6 +1183,286 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
                 className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-sm"
               >
                 {isDeleting ? 'Deleting...' : 'Confirm & Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* IN-APP SEND EMAIL MODAL */}
+      {emailModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="send-email-modal-title"
+        >
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-xl p-6 space-y-4 animate-scale-in max-h-[90vh] flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-rose-600 flex items-center justify-center text-white shrink-0 shadow-xs">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 id="send-email-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
+                    Send Email via Gmail API
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Dispatch an email directly to <span className="font-semibold text-slate-700 dark:text-slate-200">{emailToName || emailTo}</span> from inside the app.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEmailModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                aria-label="Close modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Error Banner */}
+            {emailError && (
+              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-start gap-2" role="alert">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
+                <div className="flex-1">
+                  <span className="font-semibold">Unable to dispatch email:</span> {emailError}
+                  {!isAuthenticated && (
+                    <div className="mt-2">
+                      <button
+                        type="button"
+                        onClick={handleSignIn}
+                        className="px-2.5 py-1 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-md shadow-2xs"
+                      >
+                        Sign in with Google to Authenticate
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Compose Form */}
+            <form onSubmit={handleInitiateSend} className="space-y-3.5 flex-1 overflow-y-auto pr-1">
+              {/* To field */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor="email-to-field" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    To <span className="text-rose-500">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowCcBcc(!showCcBcc)}
+                    className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 hover:underline"
+                  >
+                    {showCcBcc ? 'Hide Cc / Bcc' : '+ Add Cc / Bcc'}
+                  </button>
+                </div>
+                <input
+                  id="email-to-field"
+                  type="email"
+                  required
+                  value={emailTo}
+                  onChange={(e) => setEmailTo(e.target.value)}
+                  placeholder="recipient@example.com"
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
+                />
+              </div>
+
+              {/* CC & BCC Fields */}
+              {showCcBcc && (
+                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 rounded-xl animate-fade-in">
+                  <div>
+                    <label htmlFor="email-cc-field" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Cc
+                    </label>
+                    <input
+                      id="email-cc-field"
+                      type="text"
+                      value={emailCc}
+                      onChange={(e) => setEmailCc(e.target.value)}
+                      placeholder="team@nexuspm.corp"
+                      className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="email-bcc-field" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Bcc
+                    </label>
+                    <input
+                      id="email-bcc-field"
+                      type="text"
+                      value={emailBcc}
+                      onChange={(e) => setEmailBcc(e.target.value)}
+                      placeholder="audit-archive@nexuspm.corp"
+                      className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Subject */}
+              <div>
+                <label htmlFor="email-subject-field" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Subject <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="email-subject-field"
+                  type="text"
+                  required
+                  value={emailSubject}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                  placeholder="Subject line..."
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+                />
+              </div>
+
+              {/* Quick Template Presets */}
+              <div className="space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-amber-500" />
+                  <span>Quick Templates:</span>
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleApplyEmailTemplate('status')}
+                    className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
+                  >
+                    Status Update
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyEmailTemplate('review')}
+                    className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
+                  >
+                    Review Request
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyEmailTemplate('followup')}
+                    className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
+                  >
+                    Action Items Follow-up
+                  </button>
+                </div>
+              </div>
+
+              {/* Body */}
+              <div>
+                <label htmlFor="email-body-field" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Message Body
+                </label>
+                <textarea
+                  id="email-body-field"
+                  rows={5}
+                  value={emailBody}
+                  onChange={(e) => setEmailBody(e.target.value)}
+                  placeholder="Write your email message..."
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500 font-sans"
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                  {emailBody.length} characters
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEmailModalOpen(false)}
+                    className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Review & Send</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MANDATORY CONFIRMATION MODAL BEFORE SENDING EMAIL (PER WORKSPACE INTEGRATION SKILL) */}
+      {confirmSendOpen && (
+        <div
+          className="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-send-email-title"
+        >
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <Send className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 id="confirm-send-email-title" className="text-base font-bold text-slate-900 dark:text-white">
+                  Confirm Email Dispatch
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Please confirm sending this email on behalf of your Google Workspace account.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400 uppercase text-[10px] font-semibold">Recipient</span>
+                <span className="font-mono text-slate-900 dark:text-white font-semibold">{emailTo}</span>
+              </div>
+              {emailCc && (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400 uppercase text-[10px] font-semibold">Cc</span>
+                  <span className="font-mono text-slate-700 dark:text-slate-300">{emailCc}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400 uppercase text-[10px] font-semibold">Subject</span>
+                <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[220px]">{emailSubject}</span>
+              </div>
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
+                <span className="text-slate-400 uppercase text-[10px] font-semibold block mb-1">Message Preview</span>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-3 italic">
+                  &ldquo;{emailBody}&rdquo;
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmSendOpen(false)}
+                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+              >
+                Back to Editing
+              </button>
+              <button
+                type="button"
+                disabled={isSendingEmail}
+                onClick={handleExecuteSend}
+                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-sm disabled:opacity-50"
+              >
+                {isSendingEmail ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Sending...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Confirm & Send Now</span>
+                  </>
+                )}
               </button>
             </div>
           </div>

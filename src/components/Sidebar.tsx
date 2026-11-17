@@ -4,8 +4,8 @@
  */
 
 import React from 'react';
-import { LayoutDashboard, FolderTree, Calendar, Workflow, ShieldCheck, Settings, Users, Network, Mail, HardDrive, FileSpreadsheet, FileText, Presentation, ListTodo, Globe, MessageSquare, ListChecks, StickyNote, Video, Contact, GraduationCap, Layers, X } from 'lucide-react';
-import { ViewMode, WorkspaceActivity } from '../types';
+import { LayoutDashboard, FolderTree, Calendar, Workflow, ShieldCheck, Settings, Users, Network, Mail, HardDrive, FileSpreadsheet, FileText, Presentation, ListTodo, Globe, MessageSquare, ListChecks, StickyNote, Video, Contact, GraduationCap, Layers, X, Sliders } from 'lucide-react';
+import { ViewMode, WorkspaceActivity, Workspace } from '../types';
 import { WorkspaceActivityWidget } from './WorkspaceActivity';
 
 interface SidebarProps {
@@ -14,6 +14,8 @@ interface SidebarProps {
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
   activities?: WorkspaceActivity[];
+  activeWorkspace?: Workspace;
+  onOpenCustomizeFeatures?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -22,6 +24,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileOpen = false,
   onCloseMobile,
   activities = [],
+  activeWorkspace,
+  onOpenCustomizeFeatures,
 }) => {
   const menuItems = [
     { id: 'dashboard' as ViewMode, label: 'Executive Dashboard', icon: LayoutDashboard },
@@ -54,6 +58,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
+  const enabledFeatures = activeWorkspace?.enabledFeatures;
+  const visibleMenuItems = menuItems.filter((item) => {
+    // Platform Settings is always accessible
+    if (item.id === 'settings') return true;
+    if (!enabledFeatures || enabledFeatures.length === 0) return true;
+    return enabledFeatures.includes(item.id);
+  });
+
   const navContent = (
     <div className="flex flex-col h-full bg-slate-900 text-slate-300">
       <div className="p-4 border-b border-slate-800 flex items-center justify-between">
@@ -79,10 +91,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       <nav aria-label="Main Navigation" className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
-        <div className="px-3 pb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-          Core Modules
+        <div className="px-3 pb-2 flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+          <span>Active Modules</span>
+          {onOpenCustomizeFeatures && (
+            <button
+              type="button"
+              onClick={onOpenCustomizeFeatures}
+              className="text-[10px] font-mono text-indigo-400 hover:text-indigo-300 hover:underline flex items-center gap-1 normal-case tracking-normal"
+              title={`Customize visible features for ${activeWorkspace?.name || 'this workspace'}`}
+            >
+              <Sliders className="w-3 h-3" />
+              <span>Customize ({visibleMenuItems.length})</span>
+            </button>
+          )}
         </div>
-        {menuItems.map((item) => {
+        {visibleMenuItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentView === item.id;
           return (

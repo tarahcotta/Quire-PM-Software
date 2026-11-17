@@ -199,6 +199,7 @@ export interface Workspace {
   description: string;
   region: string;
   createdAt: string;
+  enabledFeatures?: ViewMode[];
 }
 
 export interface WorkspaceBridge {
@@ -618,5 +619,29 @@ export interface WorkspaceTemplate {
   defaultTitle: string;
   content: string;
   sectionsCount: number;
+}
+
+export interface TemplateFolderDef {
+  id: string;
+  name: string;
+  color?: string;
+  subfolders?: { id: string; name: string }[];
+}
+
+export interface TemplateDocumentDef {
+  id: string;
+  title: string;
+  folderId?: string;
+  content: string;
+  tags: string[];
+}
+
+export interface WorkspaceStructureTemplate {
+  id: string;
+  name: string;
+  description: string;
+  isCustom?: boolean;
+  folders: TemplateFolderDef[];
+  documents: TemplateDocumentDef[];
 }
 

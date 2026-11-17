@@ -31,6 +31,8 @@ import {
   Presentation,
   CheckCircle2,
   CornerDownLeft,
+  Sliders,
+  Layers,
 } from 'lucide-react';
 import { ViewMode, DocumentItem } from '../types';
 import { signInWithGoogle, isGoogleAuthenticated } from '../services/googleAuth';
@@ -43,6 +45,8 @@ interface CommandPaletteProps {
   onSelectDocument: (docId: string) => void;
   onCreateNewDoc: () => void;
   onNewCalendarEvent?: () => void;
+  onOpenCustomizeFeatures?: () => void;
+  onOpenCreateWorkspace?: () => void;
   darkMode?: boolean;
   onToggleDarkMode?: () => void;
 }
@@ -68,6 +72,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onSelectDocument,
   onCreateNewDoc,
   onNewCalendarEvent,
+  onOpenCustomizeFeatures,
+  onOpenCreateWorkspace,
   darkMode = false,
   onToggleDarkMode,
 }) => {
@@ -145,6 +151,36 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
     },
     {
+      id: 'quick-customize-features',
+      title: 'Customize Features',
+      description: 'Configure visible modules & layout for workspace',
+      icon: Sliders,
+      accentColor: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/60 border-purple-200 dark:border-purple-800',
+      shortcut: '⌘F',
+      keywords: ['customize', 'features', 'modules', 'views', 'sidebar', 'workspace', 'toggle', 'profile'],
+      action: () => {
+        if (onOpenCustomizeFeatures) {
+          onOpenCustomizeFeatures();
+        }
+        onClose();
+      },
+    },
+    {
+      id: 'quick-create-workspace',
+      title: 'New Workspace (Templates)',
+      description: 'Provision a new workspace with folder & document templates',
+      icon: Layers,
+      accentColor: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800',
+      shortcut: '⌘W',
+      keywords: ['new', 'workspace', 'create', 'template', 'scaffold', 'provision'],
+      action: () => {
+        if (onOpenCreateWorkspace) {
+          onOpenCreateWorkspace();
+        }
+        onClose();
+      },
+    },
+    {
       id: 'quick-google-sso',
       title: 'Google Workspace SSO',
       description: isGoogleAuthenticated()
@@ -189,7 +225,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         onClose();
       },
     },
-  ], [darkMode, onToggleDarkMode, onCreateNewDoc, onNewCalendarEvent, onSelectView, onClose]);
+  ], [darkMode, onToggleDarkMode, onCreateNewDoc, onNewCalendarEvent, onOpenCustomizeFeatures, onSelectView, onClose]);
 
   // Full searchable command inventory
   const allCommands = useMemo<CommandItem[]>(() => {
