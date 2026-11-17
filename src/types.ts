@@ -244,6 +244,17 @@ export interface FolderItem {
   expanded?: boolean;
 }
 
+export interface DocumentVersion {
+  id: string;
+  timestamp: string;
+  title: string;
+  content: string;
+  author: string;
+  changeType?: 'auto_save' | 'manual_save' | 'revert' | 'initial';
+  summary?: string;
+  charCount?: number;
+}
+
 export interface DocumentItem {
   id: string;
   title: string;
@@ -254,6 +265,7 @@ export interface DocumentItem {
   tags: string[];
   commentsCount: number;
   isFavorite?: boolean;
+  versions?: DocumentVersion[];
 }
 
 export interface CalendarEvent {

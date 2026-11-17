@@ -63,6 +63,28 @@ export const INITIAL_DOCUMENTS: DocumentItem[] = [
     tags: ['Strategy', 'Roadmap', 'Q1'],
     commentsCount: 5,
     isFavorite: true,
+    versions: [
+      {
+        id: 'ver_doc_1_2',
+        timestamp: '2026-11-01T15:20:00Z',
+        title: 'Executive Roadmap 2026 (Architecture Review)',
+        author: 'Alex Vance',
+        changeType: 'manual_save',
+        summary: 'Added architectural principles and event bus details.',
+        content: `# Executive Roadmap 2026\n\nWelcome to NexusPM Platform Architect specification.\n\n## Key Initiatives\n- **Bi-directional Calendar Sync**: Google and Outlook.\n- **Hierarchical Document Tree**: Arbitrary nesting depth.\n- **Automation Engine**: Event-driven triggers.\n\n> "Simplicity is prerequisite for reliability."`,
+        charCount: 312,
+      },
+      {
+        id: 'ver_doc_1_1',
+        timestamp: '2026-10-25T09:00:00Z',
+        title: 'Executive Roadmap 2026 (Initial Draft)',
+        author: 'Alex Vance',
+        changeType: 'initial',
+        summary: 'Initial outline scoping Q1 milestones.',
+        content: `# Executive Roadmap 2026 (Draft)\n\nPreliminary roadmap scoping core deliverables for Q1.\n- Calendar Sync\n- Document Tree\n- Automation Engine`,
+        charCount: 145,
+      },
+    ],
   },
   {
     id: 'doc_2',
@@ -74,6 +96,18 @@ export const INITIAL_DOCUMENTS: DocumentItem[] = [
     tags: ['Engineering', 'Architecture', 'API'],
     commentsCount: 2,
     isFavorite: true,
+    versions: [
+      {
+        id: 'ver_doc_2_1',
+        timestamp: '2026-10-28T11:00:00Z',
+        title: 'API Gateway & Event Bus Spec (v0.1)',
+        author: 'Sarah Chen',
+        changeType: 'initial',
+        summary: 'Initial architectural RFC for the event streaming pipeline.',
+        content: `# API Gateway Draft\n\nHigh throughput event bus for async message dispatch.`,
+        charCount: 75,
+      },
+    ],
   },
   {
     id: 'doc_3',
@@ -85,6 +119,18 @@ export const INITIAL_DOCUMENTS: DocumentItem[] = [
     tags: ['DevOps', 'AWS', 'Migration'],
     commentsCount: 8,
     isFavorite: false,
+    versions: [
+      {
+        id: 'ver_doc_3_1',
+        timestamp: '2026-10-22T08:30:00Z',
+        title: 'AWS Migration Initial Notes',
+        author: 'Marcus Brody',
+        changeType: 'initial',
+        summary: 'Cluster provisioning checklist and VPC topology diagram.',
+        content: `# AWS Migration\n\nPreliminary notes on moving to containerized clusters.`,
+        charCount: 68,
+      },
+    ],
   },
   {
     id: 'doc_4',
@@ -96,6 +142,18 @@ export const INITIAL_DOCUMENTS: DocumentItem[] = [
     tags: ['Security', 'Compliance', 'SOC2'],
     commentsCount: 1,
     isFavorite: false,
+    versions: [
+      {
+        id: 'ver_doc_4_1',
+        timestamp: '2026-10-20T10:15:00Z',
+        title: 'SOC2 Baseline Checklist',
+        author: 'Elena Rostova',
+        changeType: 'initial',
+        summary: 'Baseline security audit controls list.',
+        content: `# SOC2 Checklist\n\n- Quarterly access reviews\n- Vulnerability scanner`,
+        charCount: 62,
+      },
+    ],
   },
 ];
 
