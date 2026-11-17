@@ -466,6 +466,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
         tags: td.tags || ['Initial', 'Template'],
         commentsCount: 0,
         isFavorite: false,
+        verificationStatus: 'DRAFT',
       };
     });
 

@@ -256,6 +256,8 @@ export interface DocumentVersion {
   charCount?: number;
 }
 
+export type VerificationGateStatus = 'DRAFT' | 'PEER_REVIEW' | 'INDEPENDENT_VERIFICATION' | 'NRC_AUDIT_READY' | 'ITAAC_CLOSED';
+
 export interface DocumentItem {
   id: string;
   title: string;
@@ -267,6 +269,9 @@ export interface DocumentItem {
   commentsCount: number;
   isFavorite?: boolean;
   versions?: DocumentVersion[];
+  verificationStatus?: VerificationGateStatus;
+  verifiedBy?: string;
+  verifiedAt?: string;
 }
 
 export interface CalendarEvent {

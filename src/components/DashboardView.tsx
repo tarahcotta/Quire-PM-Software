@@ -22,6 +22,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
+  Flame,
+  Radio,
+  Server,
+  AlertTriangle,
+  Octagon,
+  Circle,
+  ShieldAlert,
 } from 'lucide-react';
 import { DocumentItem, CalendarEvent, WorkflowRule } from '../types';
 import { WorkspaceActivityBarChart } from './WorkspaceActivityBarChart';
@@ -41,6 +48,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectView,
   onSelectDocument,
 }) => {
+  const [dashboardTab, setDashboardTab] = useState<'overview' | 'fission_ops'>('overview');
+  type PlantOperationalState = 'NOMINAL' | 'ADVISORY' | 'WARNING' | 'PASSIVE_SCRAM';
+  const [plantState, setPlantState] = useState<PlantOperationalState>('NOMINAL');
   const [cardLayoutMode, setCardLayoutMode] = useState<'stack' | 'scroll'>('stack');
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -179,24 +189,342 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* KPI Cards (Accessible Buttons) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <button
-          type="button"
-          onClick={() => onSelectView('workspace')}
-          aria-label={`Workspace Documents: ${documents.length}. Click to view workspace.`}
-          className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-indigo-500 transition-all space-y-3 group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Workspace Documents</span>
-            <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform shrink-0" aria-hidden="true" />
+      {/* Executive View Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3 shrink-0">
+        <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800" role="tablist" aria-label="Executive dashboard views">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={dashboardTab === 'overview'}
+            onClick={() => setDashboardTab('overview')}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              dashboardTab === 'overview'
+                ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <LayoutDashboard className="w-4 h-4" />
+            <span>Platform Overview</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={dashboardTab === 'fission_ops'}
+            onClick={() => setDashboardTab('fission_ops')}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              dashboardTab === 'fission_ops'
+                ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Radio className="w-4 h-4 text-emerald-500" />
+            <span>Fast-Fission & Delivery Assurance (NUREG-0700 / PPA)</span>
+            <span className="text-[9px] font-mono uppercase bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 px-1.5 py-0.5 rounded font-bold">
+              100 MW Active
+            </span>
+          </button>
+        </div>
+
+        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span>Operational Health: Autonomous Safe Passive State</span>
+        </div>
+      </div>
+
+      {dashboardTab === 'fission_ops' ? (
+        /* Advanced Fast-Fission & Delivery Assurance Console */
+        <div className="space-y-6 sm:space-y-8 animate-fade-in">
+          {/* Plant Operational State Banner conforming to NUREG-0700 §4 Alarm Triage */}
+          <div className={`p-5 sm:p-6 rounded-2xl border transition-all ${
+            plantState === 'NOMINAL'
+              ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800/80'
+              : plantState === 'ADVISORY'
+              ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/80'
+              : plantState === 'WARNING'
+              ? 'bg-orange-50/50 dark:bg-orange-950/20 border-orange-300 dark:border-orange-800/80'
+              : 'bg-rose-50/60 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800/90'
+          }`}>
+            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 dark:text-slate-400 font-mono">
+                    Plant Operational State (NUREG-0700 §4 Non-Colorblind Ergonomics)
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  {plantState === 'NOMINAL' && (
+                    <div className="flex items-center gap-2">
+                      <Circle className="w-5 h-5 text-emerald-600 dark:text-emerald-400 fill-emerald-600" />
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                        NOMINAL: Steady-State Capillary Heat-Pipe Equilibrium
+                      </h3>
+                    </div>
+                  )}
+                  {plantState === 'ADVISORY' && (
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 fill-amber-500/20" />
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                        ADVISORY: Routine Balance-of-Plant Calibration Hold-Point
+                      </h3>
+                    </div>
+                  )}
+                  {plantState === 'WARNING' && (
+                    <div className="flex items-center gap-2">
+                      <ShieldAlert className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                        WARNING: Radial Heat-Pipe Temperature Variance &gt; 12°C (Sector B)
+                      </h3>
+                    </div>
+                  )}
+                  {plantState === 'PASSIVE_SCRAM' && (
+                    <div className="flex items-center gap-2">
+                      <Octagon className="w-5 h-5 text-rose-600 dark:text-rose-400 fill-rose-600 text-white" />
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                        PASSIVE SCRAM / FAIL-SAFE HOLD: Automated Thermal Expansion Core Shutdown Active
+                      </h3>
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
+                  {plantState === 'NOMINAL' &&
+                    'Sodium heat pipes operating at nominal 652°C. Zero electric pumps required; capillary sodium flow provides continuous, passive decay heat rejection to ambient heat sinks.'}
+                  {plantState === 'ADVISORY' &&
+                    'Turbine synchronization check scheduled in 48 hours. Primary heat pipe loop operates normally within standard thermal envelopes.'}
+                  {plantState === 'WARNING' &&
+                    'Automated trim loop modulating ambient cooling draft louvers. Passive safety margins remain &gt; 250% above critical heat flux limits.'}
+                  {plantState === 'PASSIVE_SCRAM' &&
+                    'Reactivity terminated completely by negative temperature feedback and gravity-unlatched reflectors. Natural air convection dissipating 100% of residual decay heat indefinitely without operator intervention.'}
+                </p>
+              </div>
+
+              {/* State Machine Interactive Test Toggles */}
+              <div className="flex items-center gap-1.5 p-1 bg-white/80 dark:bg-slate-900/80 rounded-xl border border-slate-200 dark:border-slate-800 shrink-0">
+                <span className="text-[10px] font-mono text-slate-400 px-2 uppercase font-semibold">Simulate State:</span>
+                {(['NOMINAL', 'ADVISORY', 'WARNING', 'PASSIVE_SCRAM'] as PlantOperationalState[]).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setPlantState(st)}
+                    className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-all ${
+                      plantState === st
+                        ? st === 'NOMINAL'
+                          ? 'bg-emerald-600 text-white shadow-2xs'
+                          : st === 'ADVISORY'
+                          ? 'bg-amber-600 text-white shadow-2xs'
+                          : st === 'WARNING'
+                          ? 'bg-orange-600 text-white shadow-2xs'
+                          : 'bg-rose-600 text-white shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {st === 'PASSIVE_SCRAM' ? 'SCRAM Hold' : st}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Core Thermal Telemetry Badges */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 text-xs font-mono">
+              <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                <span className="text-[10px] text-slate-400 uppercase font-sans">Core Fuel Temperature</span>
+                <div className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">
+                  {plantState === 'PASSIVE_SCRAM' ? '340°C (Cooldown)' : '652°C'}
+                </div>
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400">Nominal 650°C baseline</span>
+              </div>
+              <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                <span className="text-[10px] text-slate-400 uppercase font-sans">Parasitic Pump Power</span>
+                <div className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">0.00 kW</div>
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400">100% Passive Circulation</span>
+              </div>
+              <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                <span className="text-[10px] text-slate-400 uppercase font-sans">Reactivity Feedback</span>
+                <div className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">-4.2 pcm/°C</div>
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400">Inherent Negative Doppler</span>
+              </div>
+              <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                <span className="text-[10px] text-slate-400 uppercase font-sans">Air Heat-Sink Loops</span>
+                <div className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">4/4 Online</div>
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400">Decay Heat Removal Ready</span>
+              </div>
+            </div>
           </div>
-          <div className="text-3xl font-bold text-slate-900 dark:text-white font-mono">{documents.length}</div>
-          <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-medium">
-            <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>+12% vs last week</span>
+
+          {/* Commercial Off-Taker PPA Baseload Commitment Matrix (100 MW Aggregate) */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase font-bold tracking-widest text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/80 px-2 py-0.5 rounded-sm border border-indigo-200/60 dark:border-indigo-800/60 font-mono">
+                    Commercial Off-Takers
+                  </span>
+                  <span className="text-xs font-mono text-slate-500">100 MW Total Contracted</span>
+                </div>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-1">
+                  Power Purchase Agreements (PPAs) Baseload Delivery Assurance
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-3 text-xs font-mono shrink-0">
+                <div className="text-right">
+                  <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">99.94% Availability</div>
+                  <div className="text-[10px] text-slate-400">Contractual SLA: ≥ 99.90%</div>
+                </div>
+                <div className="text-right pl-3 border-l border-slate-200 dark:border-slate-800">
+                  <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400">+42 Days COD Buffer</div>
+                  <div className="text-[10px] text-slate-400">Zero Commercial Exposure</div>
+                </div>
+              </div>
+            </div>
+
+            {/* 3 Active Off-Taker PPA Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Helios AI Compute</span>
+                  <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 rounded">
+                    50 MW
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  Hyperscale AI training cluster directly connected to Aurora busbar.
+                </p>
+                <div className="space-y-1 text-[11px] font-mono text-slate-600 dark:text-slate-300 pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <div className="flex justify-between">
+                    <span>COD Target:</span>
+                    <strong className="text-slate-900 dark:text-white">Q3 2026</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Availability SLA:</span>
+                    <strong className="text-emerald-600 dark:text-emerald-400">99.90%</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>PPA Status:</span>
+                    <span className="text-indigo-600 dark:text-indigo-400">Executed Term Sheet</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Pacific Microchip Fab</span>
+                  <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 rounded">
+                    30 MW
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  Ultra-stable cleanroom baseload power with sub-cycle frequency stability.
+                </p>
+                <div className="space-y-1 text-[11px] font-mono text-slate-600 dark:text-slate-300 pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <div className="flex justify-between">
+                    <span>COD Target:</span>
+                    <strong className="text-slate-900 dark:text-white">Q4 2026</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Availability SLA:</span>
+                    <strong className="text-emerald-600 dark:text-emerald-400">99.95%</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>PPA Status:</span>
+                    <span className="text-emerald-600 dark:text-emerald-400">Executed 15-Yr PPA</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Aurora Metal Refineries</span>
+                  <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 rounded">
+                    20 MW
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  Industrial electrolysis requiring continuous high-capacity carbon-free energy.
+                </p>
+                <div className="space-y-1 text-[11px] font-mono text-slate-600 dark:text-slate-300 pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <div className="flex justify-between">
+                    <span>COD Target:</span>
+                    <strong className="text-slate-900 dark:text-white">Q1 2027</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Availability SLA:</span>
+                    <strong className="text-emerald-600 dark:text-emerald-400">99.50%</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>PPA Status:</span>
+                    <span className="text-amber-600 dark:text-amber-400">Interconnect Study Phase 2</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-        </button>
+
+          {/* NRC NUREG-0711 ITAAC Licensing Milestones Matrix */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 dark:text-slate-400 font-mono">
+                  Regulatory Compliance &amp; Verification
+                </span>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                  NRC NUREG-0711 Human Factors &amp; ITAAC Verification Pipeline
+                </h3>
+              </div>
+              <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                76% Milestone Closure
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {[
+                { id: 'ITAAC-101', name: 'Core Physics & Negative Doppler Reactivity Benchmark', status: 'Closed · Verified', progress: 100, color: 'emerald' },
+                { id: 'ITAAC-102', name: 'Liquid Sodium Heat-Pipe Capillary Hydraulics & Thermal Rejection', status: 'Closed · Benchmarked', progress: 100, color: 'emerald' },
+                { id: 'ITAAC-103', name: 'Small-Crew Automated HSI Simulator Verification (NUREG-0700)', status: 'In Review · 85%', progress: 85, color: 'indigo' },
+                { id: 'ITAAC-104', name: 'NRC Final Safety Evaluation Report (FSER) Technical Response', status: 'In Progress · 65%', progress: 65, color: 'amber' },
+                { id: 'ITAAC-105', name: 'Commercial Grid Interconnection & Initial Criticality Authorization', status: 'Pending NRC Docket', progress: 30, color: 'slate' },
+              ].map((m) => (
+                <div key={m.id} className="p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400">{m.id}</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">{m.name}</span>
+                    </div>
+                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 font-medium">{m.status}</span>
+                  </div>
+                  <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full ${
+                        m.color === 'emerald' ? 'bg-emerald-500' : m.color === 'indigo' ? 'bg-indigo-600' : m.color === 'amber' ? 'bg-amber-500' : 'bg-slate-400'
+                      }`}
+                      style={{ width: `${m.progress}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Standard Platform Overview Tab */
+        <>
+          {/* KPI Cards (Accessible Buttons) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <button
+              type="button"
+              onClick={() => onSelectView('workspace')}
+              aria-label={`Workspace Documents: ${documents.length}. Click to view workspace.`}
+              className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-indigo-500 transition-all space-y-3 group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Workspace Documents</span>
+                <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform shrink-0" aria-hidden="true" />
+              </div>
+              <div className="text-3xl font-bold text-slate-900 dark:text-white font-mono">{documents.length}</div>
+              <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+                <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>+12% vs last week</span>
+              </div>
+            </button>
 
         <button
           type="button"
@@ -603,6 +931,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

@@ -38,9 +38,10 @@ import {
   Check,
   GitCompare,
   Split,
+  ShieldCheck,
 } from 'lucide-react';
-import { FolderItem, DocumentItem, DocumentVersion } from '../types';
-import { saveDocumentToFirestore } from '../services/firebase';
+import { FolderItem, DocumentItem, DocumentVersion, VerificationGateStatus } from '../types';
+import { saveDocumentToFirestore, logWorkspaceActivity } from '../services/firebase';
 import { computeCharDiff, DiffResult } from '../lib/diffUtils';
 
 interface WorkspaceViewProps {
@@ -82,6 +83,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [revertConfirmId, setRevertConfirmId] = useState<string | null>(null);
   const [diffVersion, setDiffVersion] = useState<DocumentVersion | null>(null);
   const [diffLayout, setDiffLayout] = useState<'unified' | 'split'>('unified');
+
+  // Verification Gate Modal State
+  const [showVerificationModal, setShowVerificationModal] = useState<boolean>(false);
+  const [selectedNewGate, setSelectedNewGate] = useState<VerificationGateStatus>('DRAFT');
+  const [verificationNotes, setVerificationNotes] = useState<string>('');
 
   const activeDoc = documents.find((d) => d.id === selectedDocId) || documents[0];
   const lastSavedRef = useRef<{ id: string; title: string; content: string }>({
@@ -361,6 +367,49 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       setSaveStatus(navigator.onLine ? 'error' : 'saved');
     }
     setIsEditing(false);
+  };
+
+  const handleCommitVerification = async () => {
+    if (!activeDoc) return;
+    const currentVersions = activeDoc.versions || [];
+    const verificationSnapshot: DocumentVersion = {
+      id: `ver_gate_${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      title: isEditing ? editTitle : activeDoc.title,
+      content: isEditing ? editContent : activeDoc.content,
+      author: 'Alex Vance (Lead Systems Architect)',
+      changeType: 'manual_save',
+      summary: `Verification Gate transitioned to ${selectedNewGate}. Notes: ${verificationNotes.trim() || 'Technical verification criteria satisfied per NUREG-0711.'}`,
+      charCount: (isEditing ? editContent : activeDoc.content).length,
+    };
+
+    const updatedDoc: DocumentItem = {
+      ...activeDoc,
+      title: isEditing ? editTitle : activeDoc.title,
+      content: isEditing ? editContent : activeDoc.content,
+      updatedAt: new Date().toISOString(),
+      verificationStatus: selectedNewGate,
+      verifiedBy: 'Alex Vance (Lead Systems Architect)',
+      verifiedAt: new Date().toISOString(),
+      versions: [verificationSnapshot, ...currentVersions],
+    };
+
+    onUpdateDocuments(
+      documents.map((d) => (d.id === activeDoc.id ? updatedDoc : d))
+    );
+
+    saveDocumentToFirestore(updatedDoc).catch(() => {});
+    logWorkspaceActivity({
+      type: 'document_change',
+      title: `Verification Gate: ${selectedNewGate}`,
+      description: `Specification "${updatedDoc.title}" sign-off committed by Alex Vance`,
+      workspaceName: 'Engineering Repository',
+      actorName: 'Alex Vance',
+      severity: selectedNewGate === 'ITAAC_CLOSED' || selectedNewGate === 'NRC_AUDIT_READY' ? 'success' : 'info',
+    }).catch(() => {});
+
+    setShowVerificationModal(false);
+    setVerificationNotes('');
   };
 
   const handleRevertVersion = async (version: DocumentVersion) => {
@@ -1390,6 +1439,41 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
+                {/* NUREG-0711 Verification Lifecycle Sign-Off Gate Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedNewGate(activeDoc.verificationStatus || 'DRAFT');
+                    setShowVerificationModal(true);
+                  }}
+                  className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-lg transition-colors border shadow-xs min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                    activeDoc.verificationStatus === 'ITAAC_CLOSED'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/80 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                      : activeDoc.verificationStatus === 'NRC_AUDIT_READY'
+                      ? 'bg-amber-50 dark:bg-amber-950/80 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300'
+                      : activeDoc.verificationStatus === 'INDEPENDENT_VERIFICATION'
+                      ? 'bg-indigo-50 dark:bg-indigo-950/80 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
+                      : activeDoc.verificationStatus === 'PEER_REVIEW'
+                      ? 'bg-blue-50 dark:bg-blue-950/80 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300'
+                      : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
+                  }`}
+                  title="NUREG-0711 Verification Sign-Off Gate"
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Gate:</span>
+                  <span>
+                    {activeDoc.verificationStatus === 'ITAAC_CLOSED'
+                      ? 'ITAAC Closed'
+                      : activeDoc.verificationStatus === 'NRC_AUDIT_READY'
+                      ? 'NRC Ready'
+                      : activeDoc.verificationStatus === 'INDEPENDENT_VERIFICATION'
+                      ? 'Ind. Verified'
+                      : activeDoc.verificationStatus === 'PEER_REVIEW'
+                      ? 'Peer Review'
+                      : 'Draft Spec'}
+                  </span>
+                </button>
+
                 {/* Version History Toggle Button */}
                 <button
                   type="button"
@@ -2026,6 +2110,119 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* NUREG-0711 Verification Lifecycle Sign-Off Modal */}
+      {showVerificationModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in text-slate-900 dark:text-white"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="verification-gate-modal-title"
+        >
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-5 sm:p-6 space-y-4 animate-scale-in">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 id="verification-gate-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                    NUREG-0711 Verification Lifecycle Sign-Off
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Formal engineering gate transition &amp; regulatory audit record.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowVerificationModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 font-mono">Specification Under Review</span>
+                <div className="font-bold text-slate-900 dark:text-white truncate">{activeDoc.title}</div>
+                {activeDoc.verifiedBy && (
+                  <div className="text-[11px] text-slate-500 font-mono pt-1">
+                    Current Gate: {activeDoc.verificationStatus || 'DRAFT'} · Signed by {activeDoc.verifiedBy}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Advance to Target Verification Gate:
+                </label>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {[
+                    { id: 'DRAFT', title: '1. DRAFT', desc: 'Internal working draft. Uncontrolled engineering notes.' },
+                    { id: 'PEER_REVIEW', title: '2. PEER REVIEW', desc: 'Cross-functional engineering review & thermal/neutronic critique.' },
+                    { id: 'INDEPENDENT_VERIFICATION', title: '3. INDEPENDENT VERIFICATION', desc: 'Formal verification by independent lead systems engineer.' },
+                    { id: 'NRC_AUDIT_READY', title: '4. NRC AUDIT READY', desc: 'Package docketed for NRC formal safety evaluation review.' },
+                    { id: 'ITAAC_CLOSED', title: '5. ITAAC CLOSED', desc: 'Inspections, Tests, Analyses & Acceptance Criteria closed and sealed.' },
+                  ].map((gate) => (
+                    <button
+                      key={gate.id}
+                      type="button"
+                      onClick={() => setSelectedNewGate(gate.id as VerificationGateStatus)}
+                      className={`p-2 rounded-xl border text-left transition-all ${
+                        selectedNewGate === gate.id
+                          ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/50 dark:border-indigo-500 ring-2 ring-indigo-500/20'
+                          : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-850'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-900 dark:text-white text-xs">{gate.title}</span>
+                        {selectedNewGate === gate.id && <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />}
+                      </div>
+                      <p className="text-[10.5px] text-slate-500 dark:text-slate-400">{gate.desc}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Verification Comments &amp; Technical Justification:
+                </label>
+                <textarea
+                  value={verificationNotes}
+                  onChange={(e) => setVerificationNotes(e.target.value)}
+                  placeholder="e.g. Verified thermal margins > 250% above critical heat flux limits under NUREG-0711 baseline..."
+                  rows={2}
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                <span className="text-[11px] text-slate-400 font-mono">Signer: Alex Vance</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowVerificationModal(false)}
+                    className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCommitVerification}
+                    className="px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm flex items-center gap-1.5"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Commit Gate Sign-Off</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

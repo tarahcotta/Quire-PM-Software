@@ -97,6 +97,9 @@ export const INITIAL_DOCUMENTS: DocumentItem[] = [
     tags: ['Strategy', 'Roadmap', 'Q1'],
     commentsCount: 5,
     isFavorite: true,
+    verificationStatus: 'INDEPENDENT_VERIFICATION',
+    verifiedBy: 'Alex Vance (Lead Systems Architect)',
+    verifiedAt: '2026-11-03T10:30:00Z',
     versions: [
       {
         id: 'ver_doc_1_2',
