@@ -37,6 +37,8 @@ import {
 interface CalendarViewProps {
   events: CalendarEvent[];
   onUpdateEvents: (events: CalendarEvent[]) => void;
+  openAddModal?: boolean;
+  onCloseAddModal?: () => void;
 }
 
 interface ToastMessage {
@@ -45,7 +47,12 @@ interface ToastMessage {
   text: string;
 }
 
-export const CalendarView: React.FC<CalendarViewProps> = ({ events, onUpdateEvents }) => {
+export const CalendarView: React.FC<CalendarViewProps> = ({
+  events,
+  onUpdateEvents,
+  openAddModal = false,
+  onCloseAddModal,
+}) => {
   const [viewMode, setViewMode] = useState<'month' | 'week' | 'day'>('week');
   const [timezone, setTimezone] = useState('America/New_York (UTC-5)');
   const [isSyncing, setIsSyncing] = useState(false);
@@ -53,7 +60,18 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, onUpdateEven
   const [hasGoogleAuth, setHasGoogleAuth] = useState<boolean>(Boolean(getAccessToken()));
 
   // Add Event Form State
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(openAddModal);
+
+  useEffect(() => {
+    if (openAddModal) {
+      setShowAddModal(true);
+    }
+  }, [openAddModal]);
+
+  const handleCloseModal = () => {
+    setShowAddModal(false);
+    onCloseAddModal?.();
+  };
   const [newTitle, setNewTitle] = useState('');
   const [newDate, setNewDate] = useState(new Date().toISOString().split('T')[0]);
   const [newStartTime, setNewStartTime] = useState('10:00');
@@ -110,7 +128,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, onUpdateEven
       if (e.key === 'Escape') {
         if (showGoogleCreateConfirm) setShowGoogleCreateConfirm(false);
         else if (showDeleteConfirm) setShowDeleteConfirm(null);
-        else if (showAddModal) setShowAddModal(false);
+        else if (showAddModal) handleCloseModal();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -231,7 +249,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, onUpdateEven
     onUpdateEvents(updated);
     saveCalendarEventToFirestore(newEvent).catch(() => {});
 
-    setShowAddModal(false);
+    handleCloseModal();
     setNewTitle('');
     addToast('success', `Scheduled "${title}" successfully.`);
   };
@@ -260,7 +278,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, onUpdateEven
       saveCalendarEventToFirestore(newEvent).catch(() => {});
 
       setShowGoogleCreateConfirm(false);
-      setShowAddModal(false);
+      handleCloseModal();
       setNewTitle('');
       setPendingGooglePayload(null);
       addToast('success', `Event created on your primary Google Calendar!`);
@@ -575,7 +593,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, onUpdateEven
               </h2>
               <button
                 type="button"
-                onClick={() => setShowAddModal(false)}
+                onClick={handleCloseModal}
                 aria-label="Close dialog"
                 className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
               >
@@ -690,7 +708,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, onUpdateEven
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(false)}
+                  onClick={handleCloseModal}
                   className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                 >
                   Cancel

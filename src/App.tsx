@@ -31,7 +31,6 @@ import { GoogleKeepView } from './components/GoogleKeepView';
 import { GoogleMeetView } from './components/GoogleMeetView';
 import { GoogleContactsView } from './components/GoogleContactsView';
 import { GoogleClassroomView } from './components/GoogleClassroomView';
-import { WorkspaceTemplatesView } from './components/WorkspaceTemplatesView';
 import {
   subscribeWorkspaces,
   saveWorkspaceToFirestore,
@@ -79,6 +78,7 @@ export default function App() {
   const [currentView, setCurrentView] = useState<ViewMode>('dashboard');
   const [darkMode, setDarkMode] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [calendarOpenAddModal, setCalendarOpenAddModal] = useState(false);
   const [aiCoPilotOpen, setAICoPilotOpen] = useState(false);
   const [createWorkspaceModalOpen, setCreateWorkspaceModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -239,6 +239,11 @@ export default function App() {
     setCurrentView('workspace');
   };
 
+  const handleNewCalendarEvent = () => {
+    setCurrentView('calendar');
+    setCalendarOpenAddModal(true);
+  };
+
   const handleUpdateDocuments = (newDocs: DocumentItem[]) => {
     setDocuments(newDocs);
     newDocs.forEach((d) => {
@@ -376,18 +381,6 @@ export default function App() {
             />
           )}
 
-          {currentView === 'templates' && (
-            <WorkspaceTemplatesView
-              folders={folders}
-              documents={documents}
-              onUpdateDocuments={handleUpdateDocuments}
-              onSelectDocId={setSelectedDocId}
-              onSelectView={setCurrentView}
-              workspaces={workspaces}
-              activeWorkspace={activeWorkspace}
-            />
-          )}
-
           {currentView === 'team' && (
             <TeamHierarchyView teamMembers={teamMembers} onUpdateTeam={setTeamMembers} />
           )}
@@ -397,7 +390,12 @@ export default function App() {
           )}
 
           {currentView === 'calendar' && (
-            <CalendarView events={events} onUpdateEvents={handleUpdateEvents} />
+            <CalendarView
+              events={events}
+              onUpdateEvents={handleUpdateEvents}
+              openAddModal={calendarOpenAddModal}
+              onCloseAddModal={() => setCalendarOpenAddModal(false)}
+            />
           )}
 
           {currentView === 'workflows' && (
@@ -645,6 +643,9 @@ export default function App() {
         documents={documents}
         onSelectDocument={setSelectedDocId}
         onCreateNewDoc={handleCreateNewDoc}
+        onNewCalendarEvent={handleNewCalendarEvent}
+        darkMode={darkMode}
+        onToggleDarkMode={toggleDarkMode}
       />
 
       <AICoPilotModal

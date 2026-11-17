@@ -34,7 +34,7 @@ import {
   CHAT_CONSOLE_CONFIG_URL,
   ChatApiError
 } from '../services/chatService';
-import { signInWithGoogle, getAccessToken, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleChatViewProps {
   workspaces?: Workspace[];
@@ -162,11 +162,13 @@ export const GoogleChatView: React.FC<GoogleChatViewProps> = ({
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Token expiry listener
+  // Central auth state listener
   useEffect(() => {
-    const unsub = onTokenExpiry(() => {
-      setIsAuthenticated(false);
-      setAuthError('Your Google session has expired. Please sign in again.');
+    const unsub = subscribeToAuthState((_user, hasToken) => {
+      setIsAuthenticated(hasToken);
+      if (!hasToken) {
+        setAuthError(null);
+      }
     });
     return () => unsub();
   }, []);

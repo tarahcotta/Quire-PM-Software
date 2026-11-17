@@ -38,7 +38,7 @@ import {
   listConferenceRecords,
   MeetApiError
 } from '../services/meetService';
-import { signInWithGoogle, getAccessToken, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleMeetViewProps {
   workspaces?: Workspace[];
@@ -158,20 +158,12 @@ export const GoogleMeetView: React.FC<GoogleMeetViewProps> = ({ workspaces = [] 
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   useEffect(() => {
-    const token = getAccessToken();
-    setIsAuthenticated(!!token);
-
-    const unsubscribe = onTokenExpiry(() => {
-      setIsAuthenticated(false);
-      setStatusMessage({
-        text: 'Google session expired. Please sign in again.',
-        type: 'info',
-      });
+    const unsubscribe = subscribeToAuthState((_user, hasToken) => {
+      setIsAuthenticated(hasToken);
+      if (hasToken) {
+        loadConferenceRecords();
+      }
     });
-
-    if (token) {
-      loadConferenceRecords();
-    }
 
     return () => {
       unsubscribe();

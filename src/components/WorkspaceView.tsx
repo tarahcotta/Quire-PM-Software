@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   Folder,
   FolderOpen,
@@ -28,8 +28,11 @@ import {
   Sparkles,
   WifiOff,
   Database,
+  CheckCircle2,
+  RefreshCw,
 } from 'lucide-react';
 import { FolderItem, DocumentItem } from '../types';
+import { saveDocumentToFirestore } from '../services/firebase';
 
 interface WorkspaceViewProps {
   folders: FolderItem[];
@@ -56,10 +59,33 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [viewMode, setViewMode] = useState<'editor' | 'gallery'>('editor');
   const [galleryLayout, setGalleryLayout] = useState<'stack' | 'grid' | 'scroll'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState<boolean>(false);
   const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const galleryScrollRef = useRef<HTMLDivElement | null>(null);
 
+  // Auto-saving & Firestore sync state
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
+  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+
   const activeDoc = documents.find((d) => d.id === selectedDocId) || documents[0];
+  const lastSavedRef = useRef<{ id: string; title: string; content: string }>({
+    id: activeDoc?.id || '',
+    title: activeDoc?.title || '',
+    content: activeDoc?.content || '',
+  });
+
+  const favoritesCount = useMemo(
+    () => documents.filter((d) => Boolean(d.isFavorite)).length,
+    [documents]
+  );
+
+  const filteredDocuments = useMemo(() => {
+    return documents.filter((d) => {
+      const matchesFav = !showFavoritesOnly || Boolean(d.isFavorite);
+      const matchesSearch = !searchQuery || d.title.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesFav && matchesSearch;
+    });
+  }, [documents, showFavoritesOnly, searchQuery]);
 
   React.useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -75,10 +101,86 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
   React.useEffect(() => {
     if (activeDoc) {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = null;
+      }
       setEditContent(activeDoc.content);
       setEditTitle(activeDoc.title);
+      lastSavedRef.current = {
+        id: activeDoc.id,
+        title: activeDoc.title,
+        content: activeDoc.content,
+      };
+      setSaveStatus('saved');
     }
   }, [activeDoc?.id]);
+
+  React.useEffect(() => {
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerAutoSave = (newTitle: string, newContent: string) => {
+    if (!activeDoc) return;
+    const docId = activeDoc.id;
+
+    if (
+      newTitle === lastSavedRef.current.title &&
+      newContent === lastSavedRef.current.content &&
+      docId === lastSavedRef.current.id
+    ) {
+      return;
+    }
+
+    setSaveStatus('saving');
+
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
+    autoSaveTimerRef.current = setTimeout(async () => {
+      try {
+        const updatedDoc: DocumentItem = {
+          ...activeDoc,
+          id: docId,
+          title: newTitle,
+          content: newContent,
+          updatedAt: new Date().toISOString(),
+        };
+
+        // Persist to Firestore (IndexedDB persistence commits immediately even offline)
+        await saveDocumentToFirestore(updatedDoc);
+
+        onUpdateDocuments(
+          documents.map((d) => (d.id === docId ? updatedDoc : d))
+        );
+
+        lastSavedRef.current = {
+          id: docId,
+          title: newTitle,
+          content: newContent,
+        };
+        setSaveStatus('saved');
+      } catch (err) {
+        console.warn('Auto-save sync error:', err);
+        setSaveStatus(navigator.onLine ? 'error' : 'saved');
+      }
+    }, 800);
+  };
+
+  const handleTitleChange = (newTitle: string) => {
+    setEditTitle(newTitle);
+    triggerAutoSave(newTitle, editContent);
+  };
+
+  const handleContentChange = (newContent: string) => {
+    setEditContent(newContent);
+    triggerAutoSave(editTitle, newContent);
+  };
 
   const toggleFolder = (folderId: string) => {
     onUpdateFolders(
@@ -104,15 +206,34 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     setMobileTreeOpen(false);
   };
 
-  const handleSaveDoc = () => {
+  const handleSaveDoc = async () => {
     if (!activeDoc) return;
-    onUpdateDocuments(
-      documents.map((d) =>
-        d.id === activeDoc.id
-          ? { ...d, title: editTitle, content: editContent, updatedAt: new Date().toISOString() }
-          : d
-      )
-    );
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+    setSaveStatus('saving');
+    try {
+      const updatedDoc: DocumentItem = {
+        ...activeDoc,
+        title: editTitle,
+        content: editContent,
+        updatedAt: new Date().toISOString(),
+      };
+      await saveDocumentToFirestore(updatedDoc);
+      onUpdateDocuments(
+        documents.map((d) => (d.id === activeDoc.id ? updatedDoc : d))
+      );
+      lastSavedRef.current = {
+        id: activeDoc.id,
+        title: editTitle,
+        content: editContent,
+      };
+      setSaveStatus('saved');
+    } catch (err) {
+      console.warn('Manual save error:', err);
+      setSaveStatus(navigator.onLine ? 'error' : 'saved');
+    }
     setIsEditing(false);
   };
 
@@ -126,12 +247,33 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     }
   };
 
+  const handleToggleFavorite = async (docId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const target = documents.find((d) => d.id === docId);
+    if (!target) return;
+    const updatedDoc: DocumentItem = {
+      ...target,
+      isFavorite: !target.isFavorite,
+      updatedAt: new Date().toISOString(),
+    };
+    try {
+      await saveDocumentToFirestore(updatedDoc);
+    } catch (err) {
+      console.warn('Failed to persist favorite toggle to Firestore:', err);
+    }
+    onUpdateDocuments(
+      documents.map((d) => (d.id === docId ? updatedDoc : d))
+    );
+  };
+
   const renderFolderTree = (parentId: string | null) => {
     const childFolders = folders.filter((f) => f.parentId === parentId);
     return childFolders.map((folder) => {
       const isSelected = selectedFolderId === folder.id;
       const subFolders = folders.filter((f) => f.parentId === folder.id);
-      const folderDocs = documents.filter((d) => d.folderId === folder.id);
+      const folderDocs = documents
+        .filter((d) => d.folderId === folder.id)
+        .filter((d) => !showFavoritesOnly || Boolean(d.isFavorite));
 
       return (
         <div key={folder.id} className="space-y-1">
@@ -182,27 +324,44 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               {folderDocs.map((doc) => {
                 const isDocSelected = activeDoc?.id === doc.id;
                 return (
-                  <button
-                    type="button"
+                  <div
                     key={doc.id}
-                    onClick={() => {
-                      onSelectDocId(doc.id);
-                      setIsEditing(false);
-                      setMobileTreeOpen(false);
-                    }}
-                    aria-selected={isDocSelected}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors text-left ${
                       isDocSelected
                         ? 'bg-slate-900 text-white dark:bg-slate-800 dark:text-white font-medium shadow-xs'
                         : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/50'
                     }`}
                   >
-                    <div className="flex items-center gap-2 truncate">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectDocId(doc.id);
+                        setIsEditing(false);
+                        setMobileTreeOpen(false);
+                      }}
+                      className="flex items-center gap-2 truncate flex-1 min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded py-0.5"
+                    >
                       <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
                       <span className="truncate">{doc.title}</span>
-                    </div>
-                    {doc.isFavorite && <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0 ml-2" aria-hidden="true" />}
-                  </button>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleToggleFavorite(doc.id, e)}
+                      className="p-1 rounded hover:bg-slate-200/50 dark:hover:bg-slate-700 transition-colors ml-1 shrink-0"
+                      title={doc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                      aria-label={doc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                    >
+                      <Star
+                        className={`w-3.5 h-3.5 ${
+                          doc.isFavorite
+                            ? 'text-amber-400 fill-amber-400'
+                            : isDocSelected
+                            ? 'text-slate-400 hover:text-amber-400'
+                            : 'text-slate-300 dark:text-slate-600 hover:text-amber-400'
+                        }`}
+                      />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -229,36 +388,103 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </button>
       </div>
 
+      {/* Document List Filter: All vs Favorites */}
+      <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/30 flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onClick={() => setShowFavoritesOnly(false)}
+          aria-pressed={!showFavoritesOnly}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-1 px-2 rounded-lg text-xs transition-all ${
+            !showFavoritesOnly
+              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold shadow-2xs border border-slate-200 dark:border-slate-700'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          <span>All Docs</span>
+          <span className="font-mono text-[10px] opacity-70">({documents.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowFavoritesOnly(true)}
+          aria-pressed={showFavoritesOnly}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-1 px-2 rounded-lg text-xs transition-all ${
+            showFavoritesOnly
+              ? 'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 font-semibold shadow-2xs border border-amber-300 dark:border-amber-700'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          <Star className={`w-3.5 h-3.5 ${showFavoritesOnly ? 'fill-amber-400 text-amber-500' : 'text-slate-400'}`} />
+          <span>Favorites</span>
+          <span className="font-mono text-[10px] opacity-80">({favoritesCount})</span>
+        </button>
+      </div>
+
       <nav aria-label="Document Tree" className="flex-1 overflow-y-auto p-3 space-y-1">
-        {renderFolderTree(null)}
-        {/* Unfiled documents */}
-        {documents
-          .filter((d) => !d.folderId || !folders.some((f) => f.id === d.folderId))
-          .map((doc) => {
-            const isDocSelected = activeDoc?.id === doc.id;
-            return (
-              <button
-                type="button"
-                key={doc.id}
-                onClick={() => {
-                  onSelectDocId(doc.id);
-                  setIsEditing(false);
-                  setMobileTreeOpen(false);
-                }}
-                aria-selected={isDocSelected}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                  isDocSelected
-                    ? 'bg-slate-900 text-white dark:bg-slate-800'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <div className="flex items-center gap-2 truncate">
-                  <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{doc.title}</span>
-                </div>
-              </button>
-            );
-          })}
+        {showFavoritesOnly && favoritesCount === 0 ? (
+          <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400 space-y-2 px-2">
+            <Star className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
+            <p className="font-medium">No favorite documents yet</p>
+            <p className="text-[11px] text-slate-400">Click the star icon on any document to add it to your favorites.</p>
+            <button
+              type="button"
+              onClick={() => setShowFavoritesOnly(false)}
+              className="text-indigo-600 dark:text-indigo-400 hover:underline text-xs font-semibold pt-1"
+            >
+              Show all documents
+            </button>
+          </div>
+        ) : (
+          <>
+            {renderFolderTree(null)}
+            {/* Unfiled documents */}
+            {documents
+              .filter((d) => !d.folderId || !folders.some((f) => f.id === d.folderId))
+              .filter((d) => !showFavoritesOnly || Boolean(d.isFavorite))
+              .map((doc) => {
+                const isDocSelected = activeDoc?.id === doc.id;
+                return (
+                  <div
+                    key={doc.id}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors text-left ${
+                      isDocSelected
+                        ? 'bg-slate-900 text-white dark:bg-slate-800 dark:text-white font-medium shadow-xs'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectDocId(doc.id);
+                        setIsEditing(false);
+                        setMobileTreeOpen(false);
+                      }}
+                      className="flex items-center gap-2 truncate flex-1 min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded py-0.5"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{doc.title}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleToggleFavorite(doc.id, e)}
+                      className="p-1 rounded hover:bg-slate-200/50 dark:hover:bg-slate-700 transition-colors ml-1 shrink-0"
+                      title={doc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                      aria-label={doc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                    >
+                      <Star
+                        className={`w-3.5 h-3.5 ${
+                          doc.isFavorite
+                            ? 'text-amber-400 fill-amber-400'
+                            : isDocSelected
+                            ? 'text-slate-400 hover:text-amber-400'
+                            : 'text-slate-300 dark:text-slate-600 hover:text-amber-400'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                );
+              })}
+          </>
+        )}
       </nav>
     </div>
   );
@@ -329,6 +555,22 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 <span>Cards Gallery ({documents.length})</span>
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
+              aria-pressed={showFavoritesOnly}
+              title={showFavoritesOnly ? 'Showing favorites only (Click to show all)' : 'Filter document list by favorites'}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all border ${
+                showFavoritesOnly
+                  ? 'bg-amber-50 dark:bg-amber-950/70 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 shadow-2xs'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Star className={`w-3.5 h-3.5 ${showFavoritesOnly ? 'fill-amber-400 text-amber-500' : 'text-slate-400'}`} />
+              <span className="hidden sm:inline">Favorites</span>
+              <span className="font-mono text-[10px]">({favoritesCount})</span>
+            </button>
           </div>
 
           {viewMode === 'gallery' && (
@@ -411,7 +653,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <span>Document Specifications Gallery</span>
                   <span className="text-xs font-mono font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/80 px-2 py-0.5 rounded">
-                    {documents.filter((d) => !searchQuery || d.title.toLowerCase().includes(searchQuery.toLowerCase())).length} items
+                    {filteredDocuments.length} {showFavoritesOnly ? 'favorites' : 'items'}
                   </span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -419,8 +661,24 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
-                <div className="relative min-w-[200px]">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
+                  aria-pressed={showFavoritesOnly}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
+                    showFavoritesOnly
+                      ? 'bg-amber-50 dark:bg-amber-950/70 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 shadow-2xs'
+                      : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750'
+                  }`}
+                  title={showFavoritesOnly ? 'Showing favorites only (Click to show all)' : 'Filter gallery by favorites'}
+                >
+                  <Star className={`w-3.5 h-3.5 ${showFavoritesOnly ? 'fill-amber-400 text-amber-500' : 'text-slate-400'}`} />
+                  <span>Favorites Only</span>
+                  <span className="font-mono text-[10px] opacity-75">({favoritesCount})</span>
+                </button>
+
+                <div className="relative min-w-[180px] sm:min-w-[200px]">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
                     type="text"
@@ -481,9 +739,24 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   aria-label="Horizontally scrollable document cards list"
                   className="overflow-x-auto flex gap-4 pb-4 pt-1 snap-x snap-mandatory scroll-smooth min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl"
                 >
-                  {documents
-                    .filter((d) => !searchQuery || d.title.toLowerCase().includes(searchQuery.toLowerCase()))
-                    .map((doc) => (
+                  {filteredDocuments.length === 0 ? (
+                    <div className="py-12 px-4 text-center text-xs text-slate-500 dark:text-slate-400 w-full space-y-2">
+                      <Star className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
+                      <p className="font-semibold text-slate-700 dark:text-slate-300">
+                        {showFavoritesOnly ? 'No favorite documents found' : 'No documents match your search'}
+                      </p>
+                      {showFavoritesOnly && (
+                        <button
+                          type="button"
+                          onClick={() => setShowFavoritesOnly(false)}
+                          className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                        >
+                          View all documents
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    filteredDocuments.map((doc) => (
                       <div
                         key={doc.id}
                         onClick={() => {
@@ -497,9 +770,21 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                             <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-indigo-600 group-hover:text-white transition-all">
                               <FileText className="w-4 h-4" />
                             </div>
-                            {doc.isFavorite && (
-                              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" aria-label="Favorite" />
-                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => handleToggleFavorite(doc.id, e)}
+                              className="p-1.5 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors shrink-0"
+                              title={doc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                              aria-label={doc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                            >
+                              <Star
+                                className={`w-4 h-4 transition-transform hover:scale-110 ${
+                                  doc.isFavorite
+                                    ? 'text-amber-500 fill-amber-500'
+                                    : 'text-slate-300 dark:text-slate-600 hover:text-amber-500'
+                                }`}
+                              />
+                            </button>
                           </div>
                           <div>
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white line-clamp-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
@@ -531,7 +816,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                           </div>
                         </div>
                       </div>
-                    ))}
+                    ))
+                  )}
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono text-right">
                   Scroll horizontally to browse specs →
@@ -543,9 +829,24 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 pb-2 border-b border-slate-100 dark:border-slate-800">
                   Vertical Stack Layout
                 </div>
-                {documents
-                  .filter((d) => !searchQuery || d.title.toLowerCase().includes(searchQuery.toLowerCase()))
-                  .map((doc) => (
+                {filteredDocuments.length === 0 ? (
+                  <div className="py-12 px-4 text-center text-xs text-slate-500 dark:text-slate-400 w-full space-y-2">
+                    <Star className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
+                    <p className="font-semibold text-slate-700 dark:text-slate-300">
+                      {showFavoritesOnly ? 'No favorite documents found' : 'No documents match your search'}
+                    </p>
+                    {showFavoritesOnly && (
+                      <button
+                        type="button"
+                        onClick={() => setShowFavoritesOnly(false)}
+                        className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                      >
+                        View all documents
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  filteredDocuments.map((doc) => (
                     <div
                       key={doc.id}
                       onClick={() => {
@@ -563,7 +864,21 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                               {doc.title}
                             </h3>
-                            {doc.isFavorite && <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" aria-label="Favorite" />}
+                            <button
+                              type="button"
+                              onClick={(e) => handleToggleFavorite(doc.id, e)}
+                              className="p-1 rounded hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors shrink-0"
+                              title={doc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                              aria-label={doc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                            >
+                              <Star
+                                className={`w-3.5 h-3.5 transition-transform hover:scale-110 ${
+                                  doc.isFavorite
+                                    ? 'text-amber-500 fill-amber-500'
+                                    : 'text-slate-300 dark:text-slate-600 hover:text-amber-500'
+                                }`}
+                              />
+                            </button>
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                             <span className="font-medium text-slate-700 dark:text-slate-300">By {doc.author}</span>
@@ -591,14 +906,30 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         </button>
                       </div>
                     </div>
-                  ))}
+                  ))
+                )}
               </div>
             ) : (
               /* TECHNIQUE 3: Responsive Multi-Column Grid with Min-Width Constraints */
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 min-w-0">
-                {documents
-                  .filter((d) => !searchQuery || d.title.toLowerCase().includes(searchQuery.toLowerCase()))
-                  .map((doc) => (
+                {filteredDocuments.length === 0 ? (
+                  <div className="py-12 px-4 text-center text-xs text-slate-500 dark:text-slate-400 col-span-full space-y-2">
+                    <Star className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
+                    <p className="font-semibold text-slate-700 dark:text-slate-300">
+                      {showFavoritesOnly ? 'No favorite documents found' : 'No documents match your search'}
+                    </p>
+                    {showFavoritesOnly && (
+                      <button
+                        type="button"
+                        onClick={() => setShowFavoritesOnly(false)}
+                        className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                      >
+                        View all documents
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  filteredDocuments.map((doc) => (
                     <div
                       key={doc.id}
                       onClick={() => {
@@ -612,9 +943,21 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                           <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-indigo-600 group-hover:text-white transition-all">
                             <FileText className="w-4 h-4" />
                           </div>
-                          {doc.isFavorite && (
-                            <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" aria-label="Favorite" />
-                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => handleToggleFavorite(doc.id, e)}
+                            className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+                            title={doc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                            aria-label={doc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                          >
+                            <Star
+                              className={`w-4 h-4 transition-transform hover:scale-110 ${
+                                doc.isFavorite
+                                  ? 'text-amber-500 fill-amber-500'
+                                  : 'text-slate-300 dark:text-slate-600 hover:text-amber-500'
+                              }`}
+                            />
+                          </button>
                         </div>
                         <div>
                           <h3 className="text-sm font-semibold text-slate-900 dark:text-white line-clamp-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
@@ -649,7 +992,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         </div>
                       </div>
                     </div>
-                  ))}
+                  ))
+                )}
               </div>
             )}
           </div>
@@ -681,18 +1025,102 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   </button>
 
                   {isEditing ? (
-                    <input
-                      type="text"
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      aria-label="Document title"
-                      className="text-base sm:text-lg font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1 w-full focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0">
+                      <input
+                        type="text"
+                        value={editTitle}
+                        onChange={(e) => handleTitleChange(e.target.value)}
+                        aria-label="Document title"
+                        className="text-base sm:text-lg font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1 flex-1 min-w-0 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                      <div
+                        className="flex items-center gap-1.5 text-xs shrink-0 select-none py-1"
+                        role="status"
+                        aria-live="polite"
+                        title={
+                          saveStatus === 'saving'
+                            ? 'Syncing changes to Firestore...'
+                            : isOnline
+                            ? 'All changes synchronized to Firestore cloud'
+                            : 'All changes saved locally to IndexedDB offline storage'
+                        }
+                      >
+                        {saveStatus === 'saving' ? (
+                          <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-medium">
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-500 shrink-0" aria-hidden="true" />
+                            <span>Auto-saving...</span>
+                          </span>
+                        ) : saveStatus === 'error' ? (
+                          <span className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400 font-medium">
+                            <span>Sync pending</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+                            <span>Saved</span>
+                            {!isOnline && (
+                              <span className="text-[11px] font-normal text-slate-400 dark:text-slate-500 font-mono">
+                                · Offline
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   ) : (
-                    <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-3 truncate">
-                      <span className="truncate">{activeDoc.title}</span>
-                      {activeDoc.isFavorite && <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" aria-label="Favorite document" />}
-                    </h1>
+                    <div className="flex flex-wrap items-center gap-3 truncate">
+                      <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-3 truncate">
+                        <span className="truncate">{activeDoc.title}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleFavorite(activeDoc.id, e)}
+                          className="p-1 rounded-md hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 shrink-0"
+                          title={activeDoc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                          aria-label={activeDoc.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+                        >
+                          <Star
+                            className={`w-4 h-4 shrink-0 transition-transform hover:scale-110 ${
+                              activeDoc.isFavorite
+                                ? 'text-amber-500 fill-amber-500'
+                                : 'text-slate-400 hover:text-amber-500'
+                            }`}
+                          />
+                        </button>
+                      </h1>
+                      <div
+                        className="flex items-center gap-1.5 text-xs shrink-0 select-none"
+                        role="status"
+                        aria-live="polite"
+                        title={
+                          saveStatus === 'saving'
+                            ? 'Syncing changes to Firestore...'
+                            : isOnline
+                            ? 'All changes synchronized to Firestore cloud'
+                            : 'All changes saved locally to IndexedDB offline storage'
+                        }
+                      >
+                        {saveStatus === 'saving' ? (
+                          <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-medium">
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-500 shrink-0" aria-hidden="true" />
+                            <span>Auto-saving...</span>
+                          </span>
+                        ) : saveStatus === 'error' ? (
+                          <span className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400 font-medium">
+                            <span>Sync pending</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+                            <span>Saved</span>
+                            {!isOnline && (
+                              <span className="text-[11px] font-normal text-slate-400 dark:text-slate-500 font-mono">
+                                · Offline
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   )}
                 </div>
 
@@ -762,7 +1190,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               {isEditing ? (
                 <textarea
                   value={editContent}
-                  onChange={(e) => setEditContent(e.target.value)}
+                  onChange={(e) => handleContentChange(e.target.value)}
                   aria-label="Document markdown content"
                   className="w-full h-full min-h-[400px] p-4 font-mono text-sm bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
                 />

@@ -41,7 +41,7 @@ import {
   addQuestionToGoogleForm,
   FormsApiError
 } from '../services/formsService';
-import { signInWithGoogle, getAccessToken, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleFormsViewProps {
   workspaces?: Workspace[];
@@ -393,22 +393,14 @@ export const GoogleFormsView: React.FC<GoogleFormsViewProps> = ({ workspaces = [
   const [confirmAddQuestionOpen, setConfirmAddQuestionOpen] = useState<boolean>(false);
   const [isAddingQuestion, setIsAddingQuestion] = useState<boolean>(false);
 
-  // Check auth state on mount
+  // Check auth state on mount and subscribe to central updates
   useEffect(() => {
-    const token = getAccessToken();
-    setIsAuthenticated(!!token);
-
-    const unsubscribe = onTokenExpiry(() => {
-      setIsAuthenticated(false);
-      setStatusMessage({
-        text: 'Google session expired. Please sign in again to interact with Google Forms.',
-        type: 'info',
-      });
+    const unsubscribe = subscribeToAuthState((_user, hasToken) => {
+      setIsAuthenticated(hasToken);
+      if (hasToken) {
+        loadForms(getAccessToken() || undefined);
+      }
     });
-
-    if (token) {
-      loadForms(token);
-    }
 
     return () => {
       unsubscribe();

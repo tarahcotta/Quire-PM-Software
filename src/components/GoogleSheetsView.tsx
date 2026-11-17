@@ -34,7 +34,7 @@ import {
   createGoogleSpreadsheet,
   addSheetTab
 } from '../services/sheetsService';
-import { signInWithGoogle, getAccessToken, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleSheetsViewProps {
   workspaces?: Workspace[];
@@ -94,11 +94,13 @@ export const GoogleSheetsView: React.FC<GoogleSheetsViewProps> = ({
 
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Listen for Google token expiration
+  // Centralized Auth state listener
   useEffect(() => {
-    const unsub = onTokenExpiry(() => {
-      setIsAuthenticated(false);
-      setAuthError('Your Google session has expired. Please sign in again.');
+    const unsub = subscribeToAuthState((_, hasToken) => {
+      setIsAuthenticated(hasToken);
+      if (!hasToken) {
+        setAuthError(null);
+      }
     });
     return () => unsub();
   }, []);

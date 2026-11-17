@@ -50,7 +50,7 @@ import {
   PRESET_COURSES,
   ClassroomApiError,
 } from '../services/classroomService';
-import { signInWithGoogle, getAccessToken, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
 import { logWorkspaceActivity } from '../services/firebase';
 
 interface GoogleClassroomViewProps {
@@ -102,10 +102,13 @@ export const GoogleClassroomView: React.FC<GoogleClassroomViewProps> = ({
 
   const [newAnnouncementText, setNewAnnouncementText] = useState('');
 
-  // Handle Token Expiry
+  // Handle Central Auth State
   useEffect(() => {
-    const unsub = onTokenExpiry(() => {
-      setIsAuthenticated(false);
+    const unsub = subscribeToAuthState((_user, hasToken) => {
+      setIsAuthenticated(hasToken);
+      if (!hasToken) {
+        setAuthError(null);
+      }
     });
     return () => unsub();
   }, []);

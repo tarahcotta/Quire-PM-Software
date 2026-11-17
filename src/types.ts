@@ -1,4 +1,4 @@
-export type ViewMode = 'workspace' | 'calendar' | 'workflows' | 'rbac' | 'dashboard' | 'settings' | 'team' | 'bridges' | 'gmail' | 'drive' | 'maps' | 'sheets' | 'docs' | 'slides' | 'tasks' | 'chat' | 'forms' | 'keep' | 'meet' | 'contacts' | 'classroom' | 'templates';
+export type ViewMode = 'workspace' | 'calendar' | 'workflows' | 'rbac' | 'dashboard' | 'settings' | 'team' | 'bridges' | 'gmail' | 'drive' | 'maps' | 'sheets' | 'docs' | 'slides' | 'tasks' | 'chat' | 'forms' | 'keep' | 'meet' | 'contacts' | 'classroom';
 
 export interface GoogleChatSpace {
   name: string;

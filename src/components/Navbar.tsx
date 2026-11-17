@@ -6,6 +6,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Layers, Search, Sun, Moon, Sparkles, Plus, ChevronDown, Check, Menu, Mail, HardDrive } from 'lucide-react';
 import { ViewMode, User, Workspace } from '../types';
+import { CentralGoogleAuth } from './CentralGoogleAuth';
 
 interface NavbarProps {
   currentView: ViewMode;
@@ -212,6 +213,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           {darkMode ? <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" /> : <Moon className="w-4 h-4 text-slate-600 dark:text-slate-300" aria-hidden="true" />}
         </button>
+
+        {/* Centralized Google Workspace Sign-In & Account Hub */}
+        <CentralGoogleAuth onSelectView={onSelectView} />
 
         <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
           <img

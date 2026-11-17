@@ -26,7 +26,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const menuItems = [
     { id: 'dashboard' as ViewMode, label: 'Executive Dashboard', icon: LayoutDashboard },
     { id: 'workspace' as ViewMode, label: 'Workspace & Documents', icon: FolderTree },
-    { id: 'templates' as ViewMode, label: 'Workspace Templates', icon: Layers },
     { id: 'classroom' as ViewMode, label: 'Google Classroom', icon: GraduationCap },
     { id: 'contacts' as ViewMode, label: 'Google Contacts', icon: Contact },
     { id: 'meet' as ViewMode, label: 'Google Meet', icon: Video },

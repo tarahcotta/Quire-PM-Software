@@ -107,18 +107,50 @@ export const GOOGLE_WORKSPACE_SCOPES = [
   'https://www.googleapis.com/auth/classroom.topics.readonly',
 ];
 
+let authListeners: Array<(user: FirebaseUser | null, hasToken: boolean) => void> = [];
+
+function notifyAuthListeners(): void {
+  const user = auth.currentUser;
+  const hasToken = Boolean(inMemoryAccessToken);
+  authListeners.forEach((listener) => {
+    try {
+      listener(user, hasToken);
+    } catch (err) {
+      console.warn('Error in Google auth listener:', err);
+    }
+  });
+}
+
+// Keep Firebase auth state in sync with listeners
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    inMemoryAccessToken = null;
+  }
+  notifyAuthListeners();
+});
+
 export const GMAIL_SCOPES = GOOGLE_WORKSPACE_SCOPES;
 
 export function getAccessToken(): string | null {
   return inMemoryAccessToken;
 }
 
+export function getGoogleUser(): FirebaseUser | null {
+  return auth.currentUser;
+}
+
+export function isGoogleAuthenticated(): boolean {
+  return Boolean(inMemoryAccessToken);
+}
+
 export function setAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
+  notifyAuthListeners();
 }
 
 export function notifyAuthRequired(): void {
   inMemoryAccessToken = null;
+  notifyAuthListeners();
   tokenExpiryListeners.forEach((listener) => listener());
 }
 
@@ -134,7 +166,7 @@ export async function signInWithGoogle(): Promise<{
   accessToken: string;
 }> {
   const provider = new GoogleAuthProvider();
-  GMAIL_SCOPES.forEach((scope) => {
+  GOOGLE_WORKSPACE_SCOPES.forEach((scope) => {
     provider.addScope(scope);
   });
   // Prompt user to select account and ensure fresh consent
@@ -148,10 +180,12 @@ export async function signInWithGoogle(): Promise<{
   const accessToken = credential?.accessToken;
 
   if (!accessToken) {
-    throw new Error('Could not obtain an access token with Gmail permissions from Google Sign-In.');
+    throw new Error('Could not obtain an access token with Google Workspace permissions from Google Sign-In.');
   }
 
   inMemoryAccessToken = accessToken;
+  notifyAuthListeners();
+
   return {
     user: result.user,
     accessToken,
@@ -161,15 +195,22 @@ export async function signInWithGoogle(): Promise<{
 export async function signOutGoogle(): Promise<void> {
   inMemoryAccessToken = null;
   await signOut(auth);
+  notifyAuthListeners();
+  tokenExpiryListeners.forEach((l) => l());
 }
 
 export function subscribeToAuthState(
   callback: (user: FirebaseUser | null, hasToken: boolean) => void
 ): () => void {
-  return onAuthStateChanged(auth, (user) => {
-    if (!user) {
-      inMemoryAccessToken = null;
-    }
-    callback(user, Boolean(inMemoryAccessToken));
-  });
+  authListeners.push(callback);
+  // Synchronously deliver the current auth state immediately
+  try {
+    callback(auth.currentUser, Boolean(inMemoryAccessToken));
+  } catch (err) {
+    console.warn('Error in initial auth callback:', err);
+  }
+
+  return () => {
+    authListeners = authListeners.filter((l) => l !== callback);
+  };
 }

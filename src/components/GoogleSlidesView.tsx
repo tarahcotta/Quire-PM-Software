@@ -31,7 +31,7 @@ import {
   createPresentationFromTemplate,
   addSlideToPresentation
 } from '../services/slidesService';
-import { signInWithGoogle, getAccessToken, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleSlidesViewProps {
   workspaces?: Workspace[];
@@ -78,11 +78,13 @@ export const GoogleSlidesView: React.FC<GoogleSlidesViewProps> = ({
 
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Token expiry listener
+  // Central auth state listener
   useEffect(() => {
-    const unsub = onTokenExpiry(() => {
-      setIsAuthenticated(false);
-      setAuthError('Your Google session has expired. Please sign in again.');
+    const unsub = subscribeToAuthState((_user, hasToken) => {
+      setIsAuthenticated(hasToken);
+      if (!hasToken) {
+        setAuthError(null);
+      }
     });
     return () => unsub();
   }, []);

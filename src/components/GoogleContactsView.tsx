@@ -41,7 +41,7 @@ import {
   searchGoogleContacts,
   ContactsApiError
 } from '../services/contactsService';
-import { signInWithGoogle, getAccessToken, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleContactsViewProps {
   workspaces?: Workspace[];
@@ -142,20 +142,12 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
   useEffect(() => {
-    const token = getAccessToken();
-    setIsAuthenticated(!!token);
-
-    const unsubscribe = onTokenExpiry(() => {
-      setIsAuthenticated(false);
-      setStatusMessage({
-        text: 'Google session expired. Please sign in again.',
-        type: 'info',
-      });
+    const unsubscribe = subscribeToAuthState((_user, hasToken) => {
+      setIsAuthenticated(hasToken);
+      if (hasToken) {
+        loadContacts();
+      }
     });
-
-    if (token) {
-      loadContacts();
-    }
 
     return () => {
       unsubscribe();

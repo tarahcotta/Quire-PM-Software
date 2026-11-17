@@ -35,7 +35,7 @@ import {
   deleteTask,
   clearCompletedTasks
 } from '../services/tasksService';
-import { signInWithGoogle, getAccessToken, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleTasksViewProps {
   workflows?: WorkflowRule[];
@@ -94,11 +94,13 @@ export const GoogleTasksView: React.FC<GoogleTasksViewProps> = ({
 
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Token expiry listener
+  // Central auth state listener
   useEffect(() => {
-    const unsub = onTokenExpiry(() => {
-      setIsAuthenticated(false);
-      setAuthError('Your Google session has expired. Please sign in again.');
+    const unsub = subscribeToAuthState((_user, hasToken) => {
+      setIsAuthenticated(hasToken);
+      if (!hasToken) {
+        setAuthError(null);
+      }
     });
     return () => unsub();
   }, []);
