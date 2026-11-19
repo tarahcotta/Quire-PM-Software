@@ -39,10 +39,32 @@ import {
   GitCompare,
   Split,
   ShieldCheck,
+  ShieldAlert,
+  Lock,
+  Unlock,
+  Copy,
+  FileCheck,
+  Hash,
+  Activity,
+  Sliders,
+  ChevronUp,
+  Cpu,
+  Gauge,
+  AlertTriangle,
+  Octagon,
 } from 'lucide-react';
-import { FolderItem, DocumentItem, DocumentVersion, VerificationGateStatus } from '../types';
+import {
+  FolderItem,
+  DocumentItem,
+  DocumentVersion,
+  VerificationGateStatus,
+  PlantOperationalState,
+  EngineeringParameter,
+  CalculationReference,
+} from '../types';
 import { saveDocumentToFirestore, logWorkspaceActivity } from '../services/firebase';
 import { computeCharDiff, DiffResult } from '../lib/diffUtils';
+import { generateVersionHash, verifyVersionIntegrity, formatShortHash, computeSha256 } from '../lib/cryptoUtils';
 
 interface WorkspaceViewProps {
   folders: FolderItem[];
@@ -51,6 +73,8 @@ interface WorkspaceViewProps {
   onUpdateDocuments: (docs: DocumentItem[]) => void;
   selectedDocId: string | null;
   onSelectDocId: (id: string | null) => void;
+  plantState?: PlantOperationalState;
+  sroOverrideActive?: boolean;
 }
 
 export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
@@ -60,6 +84,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   onUpdateDocuments,
   selectedDocId,
   onSelectDocId,
+  plantState = 'NOMINAL',
+  sroOverrideActive = false,
 }) => {
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>('f_1');
   const [isEditing, setIsEditing] = useState(false);
@@ -89,7 +115,179 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [selectedNewGate, setSelectedNewGate] = useState<VerificationGateStatus>('DRAFT');
   const [verificationNotes, setVerificationNotes] = useState<string>('');
 
+  // Structured Nuclear Engineering Parameters & Physics Safety Envelope State
+  const [showParamSection, setShowParamSection] = useState<boolean>(true);
+  const [editingParamId, setEditingParamId] = useState<string | null>(null);
+  const [paramEditValue, setParamEditValue] = useState<number | ''>('');
+  const [showAddParamModal, setShowAddParamModal] = useState<boolean>(false);
+  const [newParamForm, setNewParamForm] = useState<Partial<EngineeringParameter>>({
+    name: '',
+    symbol: '',
+    value: 620,
+    unit: '°C',
+    minAllowed: 550,
+    maxAllowed: 650,
+    nominalValue: 620,
+    regulatoryBasis: '10 CFR 50 GDC 10 / NUREG-0800 §4.2',
+  });
+
+  // Cryptographic Verification State (10 CFR 50 App B QA Records)
+  const [integrityResults, setIntegrityResults] = useState<
+    Record<string, { checking: boolean; valid: boolean; actualHash: string; declaredHash: string }>
+  >({});
+  const [copiedHashId, setCopiedHashId] = useState<string | null>(null);
+  const [tamperedVersionIds, setTamperedVersionIds] = useState<Record<string, boolean>>({});
+
   const activeDoc = documents.find((d) => d.id === selectedDocId) || documents[0];
+
+  // Live safety bounds evaluation
+  const outOfBoundsParams = useMemo(() => {
+    if (!activeDoc?.engineeringParameters) return [];
+    return activeDoc.engineeringParameters.filter(
+      (p) => p.value < p.minAllowed || p.value > p.maxAllowed
+    );
+  }, [activeDoc?.engineeringParameters]);
+
+  const handleUpdateParameterValue = (paramId: string, newValue: number) => {
+    if (!activeDoc || !activeDoc.engineeringParameters) return;
+    const updatedParams = activeDoc.engineeringParameters.map((p) => {
+      if (p.id === paramId) {
+        let status: 'IN_SPEC' | 'APPROACHING_MARGIN' | 'EXCEEDED' = 'IN_SPEC';
+        if (newValue < p.minAllowed || newValue > p.maxAllowed) {
+          status = 'EXCEEDED';
+        } else {
+          const range = p.maxAllowed - p.minAllowed;
+          const distToMin = newValue - p.minAllowed;
+          const distToMax = p.maxAllowed - newValue;
+          if (distToMin < range * 0.1 || distToMax < range * 0.1) {
+            status = 'APPROACHING_MARGIN';
+          }
+        }
+        return { ...p, value: newValue, status };
+      }
+      return p;
+    });
+
+    const updatedDoc: DocumentItem = {
+      ...activeDoc,
+      engineeringParameters: updatedParams,
+      updatedAt: new Date().toISOString(),
+    };
+
+    onUpdateDocuments(documents.map((d) => (d.id === activeDoc.id ? updatedDoc : d)));
+    saveDocumentToFirestore(updatedDoc).catch(() => {});
+    setEditingParamId(null);
+  };
+
+  const handleAddParameter = () => {
+    if (!activeDoc || !newParamForm.name || !newParamForm.symbol) return;
+    const min = Number(newParamForm.minAllowed ?? 0);
+    const max = Number(newParamForm.maxAllowed ?? 100);
+    const val = Number(newParamForm.value ?? 50);
+    const nominal = Number(newParamForm.nominalValue ?? 50);
+    const status: 'IN_SPEC' | 'APPROACHING_MARGIN' | 'EXCEEDED' =
+      val < min || val > max ? 'EXCEEDED' : 'IN_SPEC';
+
+    const newParam: EngineeringParameter = {
+      id: `param_${Date.now()}`,
+      name: newParamForm.name.trim(),
+      symbol: newParamForm.symbol.trim(),
+      value: val,
+      unit: newParamForm.unit || '°C',
+      minAllowed: min,
+      maxAllowed: max,
+      nominalValue: nominal,
+      regulatoryBasis: newParamForm.regulatoryBasis || '10 CFR 50 GDC 10 / NUREG-0800',
+      status,
+      calculationEngine: (newParamForm.calculationEngine as any) || 'RELAP5-3D',
+      calculationId: `OKLO-PARAM-${Date.now().toString().slice(-4)}`,
+    };
+
+    const existing = activeDoc.engineeringParameters || [];
+    const updatedDoc: DocumentItem = {
+      ...activeDoc,
+      engineeringParameters: [...existing, newParam],
+      updatedAt: new Date().toISOString(),
+    };
+
+    onUpdateDocuments(documents.map((d) => (d.id === activeDoc.id ? updatedDoc : d)));
+    saveDocumentToFirestore(updatedDoc).catch(() => {});
+    setShowAddParamModal(false);
+    setNewParamForm({
+      name: '',
+      symbol: '',
+      value: 620,
+      unit: '°C',
+      minAllowed: 550,
+      maxAllowed: 650,
+      nominalValue: 620,
+      regulatoryBasis: '10 CFR 50 GDC 10 / NUREG-0800 §4.2',
+    });
+  };
+
+  const handleSimulateTransientViolation = () => {
+    if (!activeDoc || !activeDoc.engineeringParameters || activeDoc.engineeringParameters.length === 0) return;
+    const firstParam = activeDoc.engineeringParameters[0];
+    handleUpdateParameterValue(firstParam.id, firstParam.maxAllowed + 15.4);
+  };
+
+  const handleResetParametersToNominal = () => {
+    if (!activeDoc || !activeDoc.engineeringParameters) return;
+    const updatedParams = activeDoc.engineeringParameters.map((p) => ({
+      ...p,
+      value: p.nominalValue,
+      status: 'IN_SPEC' as const,
+    }));
+    const updatedDoc: DocumentItem = {
+      ...activeDoc,
+      engineeringParameters: updatedParams,
+      updatedAt: new Date().toISOString(),
+    };
+    onUpdateDocuments(documents.map((d) => (d.id === activeDoc.id ? updatedDoc : d)));
+    saveDocumentToFirestore(updatedDoc).catch(() => {});
+  };
+
+  const handleVerifyIntegrity = async (version: DocumentVersion) => {
+    if (!activeDoc) return;
+    setIntegrityResults((prev) => ({
+      ...prev,
+      [version.id]: { checking: true, valid: false, actualHash: '', declaredHash: version.sha256Hash || '' },
+    }));
+
+    // If simulated tamper is active on this version, test with altered byte
+    const contentToVerify = tamperedVersionIds[version.id]
+      ? `${version.content}\n[UNAUTHORIZED_BYTE_ALTERATION_SIMULATION]`
+      : version.content;
+
+    const testVer = { ...version, content: contentToVerify };
+    const res = await verifyVersionIntegrity(activeDoc.id, testVer);
+
+    setIntegrityResults((prev) => ({
+      ...prev,
+      [version.id]: { checking: false, valid: res.valid, actualHash: res.actualHash, declaredHash: res.declaredHash },
+    }));
+  };
+
+  const handleToggleTamperSimulation = (versionId: string) => {
+    setTamperedVersionIds((prev) => {
+      const next = { ...prev, [versionId]: !prev[versionId] };
+      return next;
+    });
+    setIntegrityResults((prev) => {
+      const copy = { ...prev };
+      delete copy[versionId];
+      return copy;
+    });
+  };
+
+  const handleCopyHash = (hash: string, id: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(hash);
+      setCopiedHashId(id);
+      setTimeout(() => setCopiedHashId(null), 2000);
+    }
+  };
+
   const lastSavedRef = useRef<{ id: string; title: string; content: string }>({
     id: activeDoc?.id || '',
     title: activeDoc?.title || '',
@@ -218,15 +416,31 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 },
               ];
 
+        const timestamp = new Date().toISOString();
+        const parentHash = existingVersions[0]?.sha256Hash || '0000000000000000000000000000000000000000000000000000000000000000';
+        const sha256Hash = await generateVersionHash({
+          docId,
+          timestamp,
+          title: newTitle,
+          content: newContent,
+          author: activeDoc.author || 'Alex Vance',
+          parentHash,
+          verificationStatus: activeDoc.verificationStatus || 'DRAFT',
+        });
+
         const newVersion: DocumentVersion = {
           id: `ver_${Date.now()}`,
-          timestamp: new Date().toISOString(),
+          timestamp,
           title: newTitle,
           content: newContent,
           author: activeDoc.author || 'Alex Vance',
           changeType: 'auto_save',
           summary: `Auto-saved snapshot (${newContent.length} chars)`,
           charCount: newContent.length,
+          sha256Hash,
+          parentHash,
+          verificationStatus: activeDoc.verificationStatus || 'DRAFT',
+          qaRecordCode: `10CFR50-APP-B-QA-${Date.now().toString().slice(-6)}`,
         };
 
         const updatedVersions = [newVersion, ...existingVersions].slice(0, 30);
@@ -332,15 +546,31 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               },
             ];
 
+      const timestamp = new Date().toISOString();
+      const parentHash = existingVersions[0]?.sha256Hash || '0000000000000000000000000000000000000000000000000000000000000000';
+      const sha256Hash = await generateVersionHash({
+        docId: activeDoc.id,
+        timestamp,
+        title: editTitle,
+        content: editContent,
+        author: activeDoc.author || 'Alex Vance',
+        parentHash,
+        verificationStatus: activeDoc.verificationStatus || 'DRAFT',
+      });
+
       const newVersion: DocumentVersion = {
         id: `ver_${Date.now()}`,
-        timestamp: new Date().toISOString(),
+        timestamp,
         title: editTitle,
         content: editContent,
         author: activeDoc.author || 'Alex Vance',
         changeType: 'manual_save',
         summary: `Manual revision commit (${editContent.length} chars)`,
         charCount: editContent.length,
+        sha256Hash,
+        parentHash,
+        verificationStatus: activeDoc.verificationStatus || 'DRAFT',
+        qaRecordCode: `10CFR50-APP-B-QA-${Date.now().toString().slice(-6)}`,
       };
 
       const updatedVersions = [newVersion, ...existingVersions].slice(0, 30);
@@ -371,25 +601,56 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
   const handleCommitVerification = async () => {
     if (!activeDoc) return;
+
+    // Safety gate validation: verify parameter compliance before permitting NRC audit ready or ITAAC closure
+    if (
+      (selectedNewGate === 'NRC_AUDIT_READY' || selectedNewGate === 'ITAAC_CLOSED') &&
+      outOfBoundsParams.length > 0 &&
+      !verificationNotes.toLowerCase().includes('justification') &&
+      !verificationNotes.toLowerCase().includes('deviation')
+    ) {
+      alert(`Cannot advance to ${selectedNewGate}: Parameter "${outOfBoundsParams[0].name}" (${outOfBoundsParams[0].value} ${outOfBoundsParams[0].unit}) is outside allowable safety bounds [${outOfBoundsParams[0].minAllowed} - ${outOfBoundsParams[0].maxAllowed}]. Provide an explicit engineering deviation justification in the notes to proceed.`);
+      return;
+    }
+
     const currentVersions = activeDoc.versions || [];
+    const timestamp = new Date().toISOString();
+    const parentHash = currentVersions[0]?.sha256Hash || '0000000000000000000000000000000000000000000000000000000000000000';
+    const targetTitle = isEditing ? editTitle : activeDoc.title;
+    const targetContent = isEditing ? editContent : activeDoc.content;
+
+    const sha256Hash = await generateVersionHash({
+      docId: activeDoc.id,
+      timestamp,
+      title: targetTitle,
+      content: targetContent,
+      author: 'Alex Vance (Lead Systems Architect & PE)',
+      parentHash,
+      verificationStatus: selectedNewGate,
+    });
+
     const verificationSnapshot: DocumentVersion = {
       id: `ver_gate_${Date.now()}`,
-      timestamp: new Date().toISOString(),
-      title: isEditing ? editTitle : activeDoc.title,
-      content: isEditing ? editContent : activeDoc.content,
-      author: 'Alex Vance (Lead Systems Architect)',
+      timestamp,
+      title: targetTitle,
+      content: targetContent,
+      author: 'Alex Vance (Lead Systems Architect & PE)',
       changeType: 'manual_save',
       summary: `Verification Gate transitioned to ${selectedNewGate}. Notes: ${verificationNotes.trim() || 'Technical verification criteria satisfied per NUREG-0711.'}`,
-      charCount: (isEditing ? editContent : activeDoc.content).length,
+      charCount: targetContent.length,
+      sha256Hash,
+      parentHash,
+      verificationStatus: selectedNewGate,
+      qaRecordCode: `10CFR50-APP-B-QA-${Date.now().toString().slice(-6)}`,
     };
 
     const updatedDoc: DocumentItem = {
       ...activeDoc,
-      title: isEditing ? editTitle : activeDoc.title,
-      content: isEditing ? editContent : activeDoc.content,
+      title: targetTitle,
+      content: targetContent,
       updatedAt: new Date().toISOString(),
       verificationStatus: selectedNewGate,
-      verifiedBy: 'Alex Vance (Lead Systems Architect)',
+      verifiedBy: 'Alex Vance (Lead Systems Architect & PE)',
       verifiedAt: new Date().toISOString(),
       versions: [verificationSnapshot, ...currentVersions],
     };
@@ -402,7 +663,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     logWorkspaceActivity({
       type: 'document_change',
       title: `Verification Gate: ${selectedNewGate}`,
-      description: `Specification "${updatedDoc.title}" sign-off committed by Alex Vance`,
+      description: `Specification "${updatedDoc.title}" sign-off committed by Alex Vance (SHA-256: 0x${sha256Hash.substring(0, 8)}...)`,
       workspaceName: 'Engineering Repository',
       actorName: 'Alex Vance',
       severity: selectedNewGate === 'ITAAC_CLOSED' || selectedNewGate === 'NRC_AUDIT_READY' ? 'success' : 'info',
@@ -436,9 +697,21 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               },
             ];
 
+      const timestamp = new Date().toISOString();
+      const parentHash = existingVersions[0]?.sha256Hash || '0000000000000000000000000000000000000000000000000000000000000000';
+      const sha256Hash = await generateVersionHash({
+        docId: activeDoc.id,
+        timestamp,
+        title: version.title,
+        content: version.content,
+        author: activeDoc.author || 'Alex Vance',
+        parentHash,
+        verificationStatus: activeDoc.verificationStatus || 'DRAFT',
+      });
+
       const revertSnapshot: DocumentVersion = {
         id: `ver_${Date.now()}`,
-        timestamp: new Date().toISOString(),
+        timestamp,
         title: version.title,
         content: version.content,
         author: activeDoc.author || 'Alex Vance',
@@ -450,6 +723,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           minute: '2-digit',
         })}`,
         charCount: version.content.length,
+        sha256Hash,
+        parentHash,
+        verificationStatus: activeDoc.verificationStatus || 'DRAFT',
+        qaRecordCode: `10CFR50-APP-B-QA-${Date.now().toString().slice(-6)}`,
       };
 
       const updatedVersions = [revertSnapshot, ...existingVersions].slice(0, 30);
@@ -1825,18 +2102,269 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       {previewVersion.content}
                     </div>
                   </div>
-                ) : isEditing ? (
-                  <textarea
-                    value={editContent}
-                    onChange={(e) => handleContentChange(e.target.value)}
-                    aria-label="Document markdown content"
-                    className="w-full h-full min-h-[400px] p-4 font-mono text-sm bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
-                  />
                 ) : (
-                  <div className="max-w-3xl prose dark:prose-invert space-y-4 text-slate-800 dark:text-slate-200 leading-relaxed">
-                    <div className="whitespace-pre-wrap font-sans text-sm md:text-base">
-                      {activeDoc.content}
-                    </div>
+                  <div className="max-w-4xl space-y-6">
+                    {/* NUREG-0700 Transient SCRAM Safety Lock Banner */}
+                    {plantState === 'PASSIVE_SCRAM' && !sroOverrideActive && (
+                      <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200 flex items-center justify-between gap-3 text-xs animate-fade-in shadow-2xs">
+                        <div className="flex items-center gap-2.5">
+                          <Octagon className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 animate-pulse" />
+                          <div>
+                            <span className="font-bold uppercase tracking-wider block">
+                              NUREG-0700 §1.2 Operational Transient Lock Engaged
+                            </span>
+                            <span className="text-slate-600 dark:text-slate-300">
+                              Plant is in PASSIVE SCRAM HOLD. Safety specification editing is locked to prevent unverified concurrent changes during transient dissipation. Senior Reactor Operator override is required to edit.
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Nuclear Design Basis Parameter Envelope & Validation Engine */}
+                    {activeDoc.engineeringParameters && activeDoc.engineeringParameters.length > 0 && (
+                      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden transition-all">
+                        {/* Section Header */}
+                        <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="p-1 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                                <Gauge className="w-4 h-4" />
+                              </span>
+                              <h2 className="text-sm font-bold tracking-tight text-white">
+                                Aurora Design Basis Parameter Envelope &amp; Physics Margins
+                              </h2>
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-slate-300 border border-white/20">
+                                NUREG-0800 §4.2 / 10 CFR 50 GDC
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-300 max-w-2xl leading-relaxed">
+                              Structured parameter boundary guards. Values are continuously evaluated against sodium heat-pipe thermal-hydraulic and reactivity margins.
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {outOfBoundsParams.length === 0 ? (
+                              <span className="px-2.5 py-1 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                                <span>All Parameters In-Spec</span>
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-1 bg-rose-500/20 border border-rose-400/40 text-rose-300 rounded-lg text-xs font-bold flex items-center gap-1.5 animate-pulse">
+                                <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                                <span>{outOfBoundsParams.length} Margin Exceeded</span>
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setShowParamSection(!showParamSection)}
+                              className="p-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+                              title={showParamSection ? 'Collapse parameter envelope' : 'Expand parameter envelope'}
+                            >
+                              {showParamSection ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        {showParamSection && (
+                          <div className="p-4 sm:p-5 space-y-4 bg-slate-50/50 dark:bg-slate-950/40">
+                            {/* Out of Bounds Critical Alert */}
+                            {outOfBoundsParams.length > 0 && (
+                              <div className="p-3.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded-xl text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2.5 animate-fade-in">
+                                <Octagon className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                                <div className="space-y-0.5">
+                                  <span className="font-bold uppercase tracking-wider block">
+                                    NUREG-0700 §4 Design Basis Boundary Trip
+                                  </span>
+                                  <p className="text-[11px] leading-relaxed">
+                                    The following parameters violate allowable safety bounds: {outOfBoundsParams.map(p => `${p.name} (${p.value} ${p.unit} outside [${p.minAllowed} — ${p.maxAllowed}])`).join('; ')}. Formal NRC audit certification and ITAAC sign-off are locked until values are returned to allowable envelopes or formal engineering deviation justification is supplied.
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Parameter Cards Grid */}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                              {activeDoc.engineeringParameters.map((param) => {
+                                const isExceeded = param.value < param.minAllowed || param.value > param.maxAllowed;
+                                const span = param.maxAllowed - param.minAllowed;
+                                const progress = Math.max(0, Math.min(100, ((param.value - param.minAllowed) / (span || 1)) * 100));
+                                const isEditingParam = editingParamId === param.id;
+
+                                return (
+                                  <div
+                                    key={param.id}
+                                    className={`p-3.5 rounded-xl border transition-all text-xs bg-white dark:bg-slate-900 ${
+                                      isExceeded
+                                        ? 'border-rose-300 dark:border-rose-800/80 shadow-xs ring-1 ring-rose-500/30'
+                                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                                    }`}
+                                  >
+                                    <div className="flex items-start justify-between gap-2 mb-2">
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <span className="font-mono text-xs font-bold text-indigo-700 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800/60 px-2 py-0.5 rounded">
+                                          {param.symbol}
+                                        </span>
+                                        <span className="font-semibold text-slate-900 dark:text-white truncate">
+                                          {param.name}
+                                        </span>
+                                      </div>
+                                      <span
+                                        className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider shrink-0 ${
+                                          isExceeded
+                                            ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-300'
+                                            : param.status === 'APPROACHING_MARGIN'
+                                            ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border border-amber-300'
+                                            : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300'
+                                        }`}
+                                      >
+                                        {isExceeded ? 'Exceeded' : param.status === 'APPROACHING_MARGIN' ? 'Near Margin' : 'In Spec'}
+                                      </span>
+                                    </div>
+
+                                    {/* Value & Editable Control */}
+                                    <div className="flex items-baseline justify-between mb-2">
+                                      {isEditingParam ? (
+                                        <div className="flex items-center gap-1.5 flex-1 max-w-[220px]">
+                                          <input
+                                            type="number"
+                                            step="0.01"
+                                            value={paramEditValue}
+                                            onChange={(e) => setParamEditValue(e.target.value === '' ? '' : Number(e.target.value))}
+                                            className="w-24 px-2 py-1 text-sm font-bold font-mono bg-slate-50 dark:bg-slate-800 border border-indigo-400 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                            autoFocus
+                                          />
+                                          <span className="font-mono text-xs text-slate-500">{param.unit}</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              if (paramEditValue !== '') {
+                                                handleUpdateParameterValue(param.id, Number(paramEditValue));
+                                              }
+                                            }}
+                                            className="px-2 py-1 bg-indigo-600 text-white rounded text-[11px] font-semibold hover:bg-indigo-700"
+                                          >
+                                            Set
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setEditingParamId(null)}
+                                            className="p-1 text-slate-400 hover:text-slate-600"
+                                          >
+                                            <X className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingParamId(param.id);
+                                            setParamEditValue(param.value);
+                                          }}
+                                          className="group flex items-baseline gap-1 text-left hover:opacity-80 transition-opacity"
+                                          title="Click to adjust parameter value"
+                                        >
+                                          <span className={`text-lg font-bold font-mono ${isExceeded ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
+                                            {param.value}
+                                          </span>
+                                          <span className="font-mono text-xs text-slate-500 dark:text-slate-400 font-semibold">
+                                            {param.unit}
+                                          </span>
+                                          <Edit3 className="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1" />
+                                        </button>
+                                      )}
+
+                                      <div className="text-right text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                                        <span>Nominal: {param.nominalValue} {param.unit}</span>
+                                      </div>
+                                    </div>
+
+                                    {/* Graphic Visual Margin Bar */}
+                                    <div className="space-y-1 mb-2.5">
+                                      <div className="h-2 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden flex relative">
+                                        <div
+                                          className={`h-full transition-all duration-300 ${
+                                            isExceeded
+                                              ? 'bg-rose-500'
+                                              : param.status === 'APPROACHING_MARGIN'
+                                              ? 'bg-amber-500'
+                                              : 'bg-emerald-500'
+                                          }`}
+                                          style={{ width: `${progress}%` }}
+                                        />
+                                      </div>
+                                      <div className="flex justify-between text-[10px] text-slate-400 font-mono">
+                                        <span>Min: {param.minAllowed}</span>
+                                        <span>Max: {param.maxAllowed} {param.unit}</span>
+                                      </div>
+                                    </div>
+
+                                    {/* Regulatory Basis & Code Run */}
+                                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+                                      <span className="truncate">{param.regulatoryBasis}</span>
+                                      {param.calculationEngine && (
+                                        <span className="font-mono text-[9px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-300">
+                                          {param.calculationEngine} · {param.calculationId}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+
+                            {/* Envelope Toolbar */}
+                            <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={() => setShowAddParamModal(true)}
+                                  className="px-3 py-1.5 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>Add Parameter Block</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleSimulateTransientViolation}
+                                  className="px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 rounded-lg transition-colors border border-amber-200 dark:border-amber-800"
+                                  title="Test real-time NUREG-0700 §4 alarm trip by setting T_out to 665.4°C"
+                                >
+                                  Simulate DBT Excursion
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleResetParametersToNominal}
+                                  className="px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                                >
+                                  Reset to Nominal
+                                </button>
+                              </div>
+
+                              <span className="text-[10px] text-slate-500 font-mono">
+                                10 CFR 50 Appendix B Quality Assurance Verified
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Markdown Document Content Editor or Prose View */}
+                    {isEditing ? (
+                      <textarea
+                        value={editContent}
+                        onChange={(e) => handleContentChange(e.target.value)}
+                        aria-label="Document markdown content"
+                        className="w-full h-full min-h-[400px] p-4 font-mono text-sm bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
+                      />
+                    ) : (
+                      <div className="prose dark:prose-invert space-y-4 text-slate-800 dark:text-slate-200 leading-relaxed">
+                        <div className="whitespace-pre-wrap font-sans text-sm md:text-base">
+                          {activeDoc.content}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1995,6 +2523,98 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                               {version.summary}
                             </p>
                           )}
+
+                          {/* Cryptographic SHA-256 Nonce & Merkle Hash Block (10 CFR 50 App B) */}
+                          <div className="mb-2.5 p-2 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 text-[11px] space-y-1.5 font-mono">
+                            <div className="flex items-center justify-between gap-1 text-[10px]">
+                              <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400 font-bold">
+                                <Hash className="w-3 h-3 text-indigo-500" />
+                                <span>SHA-256:</span>
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                                  {formatShortHash(version.sha256Hash)}
+                                </span>
+                                {version.sha256Hash && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyHash(version.sha256Hash!, version.id)}
+                                    className="p-0.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                                    title="Copy full 64-char SHA-256 digest"
+                                  >
+                                    {copiedHashId === version.id ? (
+                                      <Check className="w-3 h-3 text-emerald-500" />
+                                    ) : (
+                                      <Copy className="w-3 h-3" />
+                                    )}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {version.parentHash && version.parentHash !== '0000000000000000000000000000000000000000000000000000000000000000' && (
+                              <div className="text-[9px] text-slate-400 flex items-center justify-between">
+                                <span>Parent Hash:</span>
+                                <span>{formatShortHash(version.parentHash)}</span>
+                              </div>
+                            )}
+
+                            {version.qaRecordCode && (
+                              <div className="text-[9px] text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800 pt-1 flex items-center justify-between">
+                                <span>10 CFR 50 App B:</span>
+                                <span className="font-semibold text-slate-600 dark:text-slate-300">{version.qaRecordCode}</span>
+                              </div>
+                            )}
+
+                            {/* Live Cryptographic Verification Result */}
+                            {integrityResults[version.id] && (
+                              <div
+                                className={`mt-1.5 p-1.5 rounded text-[10px] flex items-center gap-1.5 font-sans ${
+                                  integrityResults[version.id].valid
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                    : 'bg-rose-50 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800 font-bold animate-pulse'
+                                }`}
+                              >
+                                {integrityResults[version.id].valid ? (
+                                  <>
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                    <span>Verified: Digest matches 10 CFR 50 byte stream exactly.</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                                    <span>TAMPER DETECTED: Computed digest differs from QA record!</span>
+                                  </>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Cryptographic Actions: Verify Integrity & Simulate Tamper */}
+                            <div className="pt-1 flex items-center justify-between gap-1 text-[10px] font-sans">
+                              <button
+                                type="button"
+                                onClick={() => handleVerifyIntegrity(version)}
+                                className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold flex items-center gap-1"
+                                title="Recompute SHA-256 byte digest and verify against QA record"
+                              >
+                                <FileCheck className="w-3 h-3" />
+                                <span>Verify Integrity</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleToggleTamperSimulation(version.id)}
+                                className={`text-[9px] px-1.5 py-0.5 rounded border transition-colors ${
+                                  tamperedVersionIds[version.id]
+                                    ? 'bg-rose-100 text-rose-700 border-rose-300 dark:bg-rose-950 dark:text-rose-300 font-semibold'
+                                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 border-slate-200 dark:border-slate-800'
+                                }`}
+                                title="Test tamper-evident detection by modifying a single byte in memory"
+                              >
+                                {tamperedVersionIds[version.id] ? 'Tamper Active' : 'Simulate Tamper'}
+                              </button>
+                            </div>
+                          </div>
 
                           {/* Active Diff Stats Badge on Card */}
                           {isDiffing && contentDiffResult && (
@@ -2186,6 +2806,19 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 </div>
               </div>
 
+              {/* Out of bounds safety warning in verification modal */}
+              {outOfBoundsParams.length > 0 && (
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded-xl text-xs text-rose-900 dark:text-rose-200 space-y-1 animate-fade-in">
+                  <div className="flex items-center gap-1.5 font-bold">
+                    <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                    <span>Safety Envelope Non-Conformance Detected</span>
+                  </div>
+                  <p className="text-[11px] leading-relaxed">
+                    {outOfBoundsParams.length} parameter(s) currently exceed allowable limits ({outOfBoundsParams.map(p => `${p.name}: ${p.value} ${p.unit}`).join(', ')}). Advancing to NRC Ready or ITAAC Closed requires an explicit engineering justification or deviation record in the notes below.
+                  </p>
+                </div>
+              )}
+
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Verification Comments &amp; Technical Justification:
@@ -2219,6 +2852,170 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Nuclear Engineering Parameter Block Modal */}
+      {showAddParamModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in text-slate-900 dark:text-white"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-param-modal-title"
+        >
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-5 sm:p-6 space-y-4 animate-scale-in">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0">
+                  <Gauge className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 id="add-param-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                    Add Design Basis Engineering Parameter Block
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Bind formal technical limits and NUREG-0800 acceptance criteria.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddParamModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Parameter Name
+                  </label>
+                  <input
+                    type="text"
+                    value={newParamForm.name || ''}
+                    onChange={(e) => setNewParamForm({ ...newParamForm, name: e.target.value })}
+                    placeholder="e.g., Core Cladding Peak Temperature"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Mathematical Symbol
+                  </label>
+                  <input
+                    type="text"
+                    value={newParamForm.symbol || ''}
+                    onChange={(e) => setNewParamForm({ ...newParamForm, symbol: e.target.value })}
+                    placeholder="e.g., T_clad_max"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-4 gap-2">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Value
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={newParamForm.value ?? ''}
+                    onChange={(e) => setNewParamForm({ ...newParamForm, value: Number(e.target.value) })}
+                    className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Unit
+                  </label>
+                  <input
+                    type="text"
+                    value={newParamForm.unit || ''}
+                    onChange={(e) => setNewParamForm({ ...newParamForm, unit: e.target.value })}
+                    placeholder="°C, kPa, $"
+                    className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Min Allowed
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={newParamForm.minAllowed ?? ''}
+                    onChange={(e) => setNewParamForm({ ...newParamForm, minAllowed: Number(e.target.value) })}
+                    className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Max Allowed
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={newParamForm.maxAllowed ?? ''}
+                    onChange={(e) => setNewParamForm({ ...newParamForm, maxAllowed: Number(e.target.value) })}
+                    className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Regulatory Basis
+                  </label>
+                  <input
+                    type="text"
+                    value={newParamForm.regulatoryBasis || ''}
+                    onChange={(e) => setNewParamForm({ ...newParamForm, regulatoryBasis: e.target.value })}
+                    placeholder="10 CFR 50 GDC 10 / NUREG-0800 §4.2"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Calculation Engine
+                  </label>
+                  <select
+                    value={newParamForm.calculationEngine || 'RELAP5-3D'}
+                    onChange={(e) => setNewParamForm({ ...newParamForm, calculationEngine: e.target.value as any })}
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs"
+                  >
+                    <option value="RELAP5-3D">RELAP5-3D</option>
+                    <option value="SAS4A/SASSYS-1">SAS4A/SASSYS-1</option>
+                    <option value="MCNP6">MCNP6</option>
+                    <option value="OpenMC">OpenMC</option>
+                    <option value="Ansys Fluent">Ansys Fluent</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setShowAddParamModal(false)}
+                className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleAddParameter}
+                disabled={!newParamForm.name || !newParamForm.symbol}
+                className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-sm"
+              >
+                Commit Parameter Block
+              </button>
             </div>
           </div>
         </div>

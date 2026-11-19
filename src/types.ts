@@ -245,6 +245,32 @@ export interface FolderItem {
   expanded?: boolean;
 }
 
+export type PlantOperationalState = 'NOMINAL' | 'ADVISORY' | 'WARNING' | 'PASSIVE_SCRAM';
+
+export interface EngineeringParameter {
+  id: string;
+  name: string;
+  symbol: string;
+  value: number;
+  unit: string;
+  minAllowed: number;
+  maxAllowed: number;
+  nominalValue: number;
+  regulatoryBasis: string; // e.g. "10 CFR 50 GDC 10 / NUREG-0800 §4.2"
+  status: 'IN_SPEC' | 'APPROACHING_MARGIN' | 'EXCEEDED';
+  calculationEngine?: 'RELAP5-3D' | 'SAS4A/SASSYS-1' | 'MCNP6' | 'OpenMC' | 'Ansys Fluent';
+  calculationId?: string;
+}
+
+export interface CalculationReference {
+  id: string;
+  codeName: 'RELAP5-3D' | 'SAS4A/SASSYS-1' | 'MCNP6' | 'OpenMC' | 'Ansys Fluent';
+  runId: string;
+  converged: boolean;
+  residualTolerance: string;
+  qaRecordCode: string;
+}
+
 export interface DocumentVersion {
   id: string;
   timestamp: string;
@@ -254,6 +280,11 @@ export interface DocumentVersion {
   changeType?: 'auto_save' | 'manual_save' | 'revert' | 'initial';
   summary?: string;
   charCount?: number;
+  sha256Hash?: string;
+  parentHash?: string;
+  verificationNonce?: string;
+  qaRecordCode?: string;
+  verificationStatus?: VerificationGateStatus;
 }
 
 export type VerificationGateStatus = 'DRAFT' | 'PEER_REVIEW' | 'INDEPENDENT_VERIFICATION' | 'NRC_AUDIT_READY' | 'ITAAC_CLOSED';
@@ -272,6 +303,8 @@ export interface DocumentItem {
   verificationStatus?: VerificationGateStatus;
   verifiedBy?: string;
   verifiedAt?: string;
+  engineeringParameters?: EngineeringParameter[];
+  calculationReferences?: CalculationReference[];
 }
 
 export interface CalendarEvent {

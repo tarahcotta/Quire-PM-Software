@@ -30,7 +30,7 @@ import {
   Circle,
   ShieldAlert,
 } from 'lucide-react';
-import { DocumentItem, CalendarEvent, WorkflowRule } from '../types';
+import { DocumentItem, CalendarEvent, WorkflowRule, PlantOperationalState } from '../types';
 import { WorkspaceActivityBarChart } from './WorkspaceActivityBarChart';
 
 interface DashboardViewProps {
@@ -39,6 +39,10 @@ interface DashboardViewProps {
   workflows: WorkflowRule[];
   onSelectView: (view: any) => void;
   onSelectDocument?: (id: string) => void;
+  plantState?: PlantOperationalState;
+  onUpdatePlantState?: (state: PlantOperationalState) => void;
+  activeTab?: 'overview' | 'fission_ops';
+  onSelectTab?: (tab: 'overview' | 'fission_ops') => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -47,10 +51,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   workflows,
   onSelectView,
   onSelectDocument,
+  plantState: externalPlantState,
+  onUpdatePlantState,
+  activeTab,
+  onSelectTab,
 }) => {
-  const [dashboardTab, setDashboardTab] = useState<'overview' | 'fission_ops'>('overview');
-  type PlantOperationalState = 'NOMINAL' | 'ADVISORY' | 'WARNING' | 'PASSIVE_SCRAM';
-  const [plantState, setPlantState] = useState<PlantOperationalState>('NOMINAL');
+  const [internalTab, setInternalTab] = useState<'overview' | 'fission_ops'>('overview');
+  const dashboardTab = activeTab ?? internalTab;
+  const setDashboardTab = (tab: 'overview' | 'fission_ops') => {
+    setInternalTab(tab);
+    if (onSelectTab) onSelectTab(tab);
+  };
+
+  const [localPlantState, setLocalPlantState] = useState<PlantOperationalState>('NOMINAL');
+  const plantState = externalPlantState ?? localPlantState;
+  const setPlantState = (st: PlantOperationalState) => {
+    setLocalPlantState(st);
+    if (onUpdatePlantState) onUpdatePlantState(st);
+  };
+
   const [cardLayoutMode, setCardLayoutMode] = useState<'stack' | 'scroll'>('stack');
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);

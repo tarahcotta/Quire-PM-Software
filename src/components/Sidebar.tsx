@@ -4,8 +4,8 @@
  */
 
 import React from 'react';
-import { LayoutDashboard, FolderTree, Calendar, Workflow, ShieldCheck, Settings, Users, Network, Mail, HardDrive, FileSpreadsheet, FileText, Presentation, ListTodo, Globe, MessageSquare, ListChecks, StickyNote, Video, Contact, GraduationCap, Layers, X, Sliders } from 'lucide-react';
-import { ViewMode, WorkspaceActivity, Workspace } from '../types';
+import { LayoutDashboard, FolderTree, Calendar, Workflow, ShieldCheck, Settings, Users, Network, Mail, HardDrive, FileSpreadsheet, FileText, Presentation, ListTodo, Globe, MessageSquare, ListChecks, StickyNote, Video, Contact, GraduationCap, Layers, X, Sliders, Lock, AlertTriangle, Octagon, Circle } from 'lucide-react';
+import { ViewMode, WorkspaceActivity, Workspace, PlantOperationalState } from '../types';
 import { WorkspaceActivityWidget } from './WorkspaceActivity';
 
 interface SidebarProps {
@@ -16,6 +16,8 @@ interface SidebarProps {
   activities?: WorkspaceActivity[];
   activeWorkspace?: Workspace;
   onOpenCustomizeFeatures?: () => void;
+  plantState?: PlantOperationalState;
+  sroOverrideActive?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -26,6 +28,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activities = [],
   activeWorkspace,
   onOpenCustomizeFeatures,
+  plantState = 'NOMINAL',
+  sroOverrideActive = false,
 }) => {
   const menuItems = [
     { id: 'dashboard' as ViewMode, label: 'Executive Dashboard', icon: LayoutDashboard },
@@ -108,20 +112,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {visibleMenuItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentView === item.id;
+          const isTransient = plantState === 'WARNING' || plantState === 'PASSIVE_SCRAM';
+          const isCoreSafetyView = ['dashboard', 'workspace', 'workflows', 'rbac', 'settings'].includes(item.id);
+          const isMutedByFocus = isTransient && !sroOverrideActive && !isCoreSafetyView;
+
           return (
             <button
               type="button"
               key={item.id}
               onClick={() => handleItemClick(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 min-h-[40px] text-left ${
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 min-h-[40px] text-left ${
                 isActive
                   ? 'bg-indigo-600 text-white shadow-md font-semibold'
+                  : isMutedByFocus
+                  ? 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/40 opacity-70'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
               }`}
             >
-              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} aria-hidden="true" />
-              <span>{item.label}</span>
+              <div className="flex items-center gap-3 min-w-0">
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : isMutedByFocus ? 'text-slate-500' : 'text-slate-400'}`} aria-hidden="true" />
+                <span className="truncate">{item.label}</span>
+              </div>
+              {isMutedByFocus && (
+                <span className="shrink-0 text-[10px] text-amber-400/80 font-mono flex items-center gap-1 pl-1" title="Non-safety module restricted under NUREG-0700 supervisory focus">
+                  <Lock className="w-2.5 h-2.5" />
+                  <span className="text-[9px]">Muted</span>
+                </span>
+              )}
             </button>
           );
         })}
@@ -130,13 +148,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Real-time Workspace Activity Component */}
       <WorkspaceActivityWidget activities={activities} />
 
-      <div className="p-4 border-t border-slate-800 bg-slate-950/60">
-        <div className="flex items-center justify-between text-xs text-slate-300">
-          <span className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" aria-hidden="true"></span>
-            <span>System Operational</span>
+      <div className="p-3.5 border-t border-slate-800 bg-slate-950/70">
+        <div className="flex items-center justify-between text-xs">
+          {plantState === 'NOMINAL' && (
+            <span className="flex items-center gap-2 text-slate-300 font-medium">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block animate-pulse" aria-hidden="true" />
+              <span>Aurora: Nominal (100 MW)</span>
+            </span>
+          )}
+          {plantState === 'ADVISORY' && (
+            <span className="flex items-center gap-1.5 text-amber-300 font-medium">
+              <span className="text-[10px] text-amber-400 font-bold">▼</span>
+              <span>Aurora: Advisory Trim</span>
+            </span>
+          )}
+          {plantState === 'WARNING' && (
+            <span className="flex items-center gap-1.5 text-orange-400 font-bold">
+              <span className="text-[10px] text-orange-400 font-bold">◆</span>
+              <span>Transient: Warning Mode</span>
+            </span>
+          )}
+          {plantState === 'PASSIVE_SCRAM' && (
+            <span className="flex items-center gap-1.5 text-rose-400 font-bold animate-pulse">
+              <Octagon className="w-3 h-3 fill-rose-600 text-white" />
+              <span>Passive SCRAM / Hold</span>
+            </span>
+          )}
+          <span className="font-mono text-[10px] text-slate-400 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
+            NUREG-0700
           </span>
-          <span className="font-mono text-[11px] text-slate-400">99.98%</span>
         </div>
       </div>
     </div>
