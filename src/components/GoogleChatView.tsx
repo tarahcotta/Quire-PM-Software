@@ -34,7 +34,7 @@ import {
   CHAT_CONSOLE_CONFIG_URL,
   ChatApiError
 } from '../services/chatService';
-import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, isGoogleAuthenticated, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleChatViewProps {
   workspaces?: Workspace[];
@@ -115,7 +115,7 @@ export const GoogleChatView: React.FC<GoogleChatViewProps> = ({
   workspaces = [],
   teamMembers = []
 }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!!getAccessToken());
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(isGoogleAuthenticated());
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -164,9 +164,10 @@ export const GoogleChatView: React.FC<GoogleChatViewProps> = ({
 
   // Central auth state listener
   useEffect(() => {
-    const unsub = subscribeToAuthState((_user, hasToken) => {
-      setIsAuthenticated(hasToken);
-      if (!hasToken) {
+    const unsub = subscribeToAuthState((user, hasToken) => {
+      const authed = hasToken || Boolean(user);
+      setIsAuthenticated(authed);
+      if (!authed) {
         setAuthError(null);
       }
     });

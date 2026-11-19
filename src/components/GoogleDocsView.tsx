@@ -32,7 +32,7 @@ import {
   createGoogleDoc,
   updateGoogleDocContent
 } from '../services/docsService';
-import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, isGoogleAuthenticated, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleDocsViewProps {
   documents?: DocumentItem[];
@@ -43,7 +43,7 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
   documents = [],
   workspaces = []
 }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!!getAccessToken());
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(isGoogleAuthenticated());
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -89,9 +89,10 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
 
   // Centralized Auth state listener
   useEffect(() => {
-    const unsub = subscribeToAuthState((_, hasToken) => {
-      setIsAuthenticated(hasToken);
-      if (!hasToken) {
+    const unsub = subscribeToAuthState((user, hasToken) => {
+      const authed = hasToken || Boolean(user);
+      setIsAuthenticated(authed);
+      if (!authed) {
         setAuthError(null);
       }
     });

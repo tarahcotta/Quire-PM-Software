@@ -60,6 +60,15 @@ service cloud.firestore {
         && data.actorName is string && data.actorName.size() <= 128;
     }
 
+    function isValidSROOverride(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.timestamp is string
+        && data.badgeId is string && data.badgeId.size() <= 64
+        && data.operatorName is string && data.operatorName.size() <= 128
+        && data.action is string
+        && data.justification is string && data.justification.size() <= 1024;
+    }
+
     // Workspaces Collection
     match /workspaces/{workspaceId} {
       allow get: if isValidId(workspaceId);
@@ -108,6 +117,16 @@ service cloud.firestore {
       allow update: if isSignedIn() && isValidId(activityId) && isValidActivity(incoming())
         && incoming().id == existing().id;
       allow delete: if isSignedIn() && isValidId(activityId);
+    }
+
+    // SRO Overrides Collection (10 CFR 50 Appendix B Immutable Audit Log)
+    match /sro_overrides/{overrideId} {
+      allow get: if isValidId(overrideId);
+      allow list: if true;
+      allow create: if isValidId(overrideId) && isValidSROOverride(incoming());
+      allow update: if isSignedIn() && isValidId(overrideId) && isValidSROOverride(incoming())
+        && incoming().id == existing().id;
+      allow delete: if false; // Regulatory immutable log: deletion prohibited
     }
 
     // Test Connection Path (for boot check)

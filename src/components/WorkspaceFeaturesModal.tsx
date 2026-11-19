@@ -345,6 +345,17 @@ export const WorkspaceFeaturesModal: React.FC<WorkspaceFeaturesModalProps> = ({
     );
   }, [targetWorkspace]);
 
+  // Handle ESC key inside modal (WCAG 2.1.2)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const toggleFeature = (id: ViewMode) => {

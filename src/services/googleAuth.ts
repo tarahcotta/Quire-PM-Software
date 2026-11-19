@@ -18,8 +18,36 @@ import firebaseConfig from '../../firebase-applet-config.json';
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 export const auth = getAuth(app);
 
-// In-memory token storage (NEVER saved to localStorage/sessionStorage/cookies)
-let inMemoryAccessToken: string | null = null;
+// Unified session-level token storage for single sign-on persistence
+const SESSION_STORAGE_KEY = 'nexus_g_access_token';
+
+function readStoredSessionToken(): string | null {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      return window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    }
+  } catch {
+    // Graceful fallback if sessionStorage restricted
+  }
+  return null;
+}
+
+function persistStoredSessionToken(token: string | null): void {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      if (token) {
+        window.sessionStorage.setItem(SESSION_STORAGE_KEY, token);
+      } else {
+        window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    }
+  } catch {
+    // Graceful fallback
+  }
+}
+
+// In-memory token cache backed by browser session storage
+let inMemoryAccessToken: string | null = readStoredSessionToken();
 let tokenExpiryListeners: Array<() => void> = [];
 
 export const GOOGLE_WORKSPACE_SCOPES = [
@@ -111,7 +139,8 @@ let authListeners: Array<(user: FirebaseUser | null, hasToken: boolean) => void>
 
 function notifyAuthListeners(): void {
   const user = auth.currentUser;
-  const hasToken = Boolean(inMemoryAccessToken);
+  const token = getAccessToken();
+  const hasToken = Boolean(token || user);
   authListeners.forEach((listener) => {
     try {
       listener(user, hasToken);
@@ -121,10 +150,13 @@ function notifyAuthListeners(): void {
   });
 }
 
-// Keep Firebase auth state in sync with listeners
+// Keep Firebase auth state in sync with listeners and restore session token if active
 onAuthStateChanged(auth, (user) => {
   if (!user) {
     inMemoryAccessToken = null;
+    persistStoredSessionToken(null);
+  } else if (!inMemoryAccessToken) {
+    inMemoryAccessToken = readStoredSessionToken();
   }
   notifyAuthListeners();
 });
@@ -132,6 +164,9 @@ onAuthStateChanged(auth, (user) => {
 export const GMAIL_SCOPES = GOOGLE_WORKSPACE_SCOPES;
 
 export function getAccessToken(): string | null {
+  if (!inMemoryAccessToken) {
+    inMemoryAccessToken = readStoredSessionToken();
+  }
   return inMemoryAccessToken;
 }
 
@@ -140,16 +175,18 @@ export function getGoogleUser(): FirebaseUser | null {
 }
 
 export function isGoogleAuthenticated(): boolean {
-  return Boolean(inMemoryAccessToken);
+  return Boolean(getAccessToken() || auth.currentUser);
 }
 
 export function setAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
+  persistStoredSessionToken(token);
   notifyAuthListeners();
 }
 
 export function notifyAuthRequired(): void {
   inMemoryAccessToken = null;
+  persistStoredSessionToken(null);
   notifyAuthListeners();
   tokenExpiryListeners.forEach((listener) => listener());
 }
@@ -184,6 +221,7 @@ export async function signInWithGoogle(): Promise<{
   }
 
   inMemoryAccessToken = accessToken;
+  persistStoredSessionToken(accessToken);
   notifyAuthListeners();
 
   return {
@@ -194,6 +232,7 @@ export async function signInWithGoogle(): Promise<{
 
 export async function signOutGoogle(): Promise<void> {
   inMemoryAccessToken = null;
+  persistStoredSessionToken(null);
   await signOut(auth);
   notifyAuthListeners();
   tokenExpiryListeners.forEach((l) => l());
@@ -205,7 +244,8 @@ export function subscribeToAuthState(
   authListeners.push(callback);
   // Synchronously deliver the current auth state immediately
   try {
-    callback(auth.currentUser, Boolean(inMemoryAccessToken));
+    const isAuthed = isGoogleAuthenticated();
+    callback(auth.currentUser, isAuthed);
   } catch (err) {
     console.warn('Error in initial auth callback:', err);
   }

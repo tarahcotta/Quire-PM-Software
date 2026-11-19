@@ -204,6 +204,60 @@
         }
       },
       "required": ["id", "type", "title", "timestamp", "actorName"]
+    },
+    "sroOverride": {
+      "title": "SROOverride",
+      "description": "Senior Reactor Operator supervisory focus lock bypass audit record for 10 CFR 50 Appendix B compliance",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique override audit record identifier",
+          "maxLength": 128
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "ISO timestamp of override actuation"
+        },
+        "badgeId": {
+          "type": "string",
+          "description": "Licensed Senior Reactor Operator badge identifier",
+          "maxLength": 64
+        },
+        "operatorName": {
+          "type": "string",
+          "description": "Name and credentials of licensed operator",
+          "maxLength": 128
+        },
+        "plantState": {
+          "type": "string",
+          "description": "Plant operational state at time of bypass"
+        },
+        "action": {
+          "type": "string",
+          "description": "Override operational action"
+        },
+        "justification": {
+          "type": "string",
+          "description": "Technical justification and work order rationale",
+          "maxLength": 1024
+        },
+        "sha256Hash": {
+          "type": "string",
+          "description": "Cryptographic checksum hash for 10 CFR 50 Appendix B QA integrity verification",
+          "maxLength": 128
+        },
+        "workspaceName": {
+          "type": "string",
+          "description": "Target workspace context",
+          "maxLength": 128
+        },
+        "complianceStatus": {
+          "type": "string",
+          "description": "Regulatory verification status"
+        }
+      },
+      "required": ["id", "timestamp", "badgeId", "operatorName", "plantState", "action", "justification"]
     }
   },
   "firestore": {
@@ -226,6 +280,10 @@
     "/activities/{activityId}": {
       "schema": "#/entities/activity",
       "description": "Collection of real-time workspace activity log entries"
+    },
+    "/sro_overrides/{overrideId}": {
+      "schema": "#/entities/sroOverride",
+      "description": "Collection of immutable SRO operational override events for 10 CFR 50 Appendix B compliance"
     },
     "/test/{testId}": {
       "schema": { "$ref": "#/entities/workspace" },

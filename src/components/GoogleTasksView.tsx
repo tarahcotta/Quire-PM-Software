@@ -35,7 +35,7 @@ import {
   deleteTask,
   clearCompletedTasks
 } from '../services/tasksService';
-import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, isGoogleAuthenticated, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleTasksViewProps {
   workflows?: WorkflowRule[];
@@ -44,7 +44,7 @@ interface GoogleTasksViewProps {
 export const GoogleTasksView: React.FC<GoogleTasksViewProps> = ({
   workflows = []
 }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!!getAccessToken());
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(isGoogleAuthenticated());
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -96,9 +96,10 @@ export const GoogleTasksView: React.FC<GoogleTasksViewProps> = ({
 
   // Central auth state listener
   useEffect(() => {
-    const unsub = subscribeToAuthState((_user, hasToken) => {
-      setIsAuthenticated(hasToken);
-      if (!hasToken) {
+    const unsub = subscribeToAuthState((user, hasToken) => {
+      const authed = hasToken || Boolean(user);
+      setIsAuthenticated(authed);
+      if (!authed) {
         setAuthError(null);
       }
     });

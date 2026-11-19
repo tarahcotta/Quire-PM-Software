@@ -38,7 +38,7 @@ import {
   listConferenceRecords,
   MeetApiError
 } from '../services/meetService';
-import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, isGoogleAuthenticated, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleMeetViewProps {
   workspaces?: Workspace[];
@@ -129,7 +129,7 @@ const PRESET_CONFERENCE_RECORDS: GoogleMeetConferenceRecord[] = [
 export const GoogleMeetView: React.FC<GoogleMeetViewProps> = ({ workspaces = [] }) => {
   const [meetingSpaces, setMeetingSpaces] = useState<GoogleMeetSpace[]>(PRESET_MEETING_SPACES);
   const [conferenceRecords, setConferenceRecords] = useState<GoogleMeetConferenceRecord[]>(PRESET_CONFERENCE_RECORDS);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(isGoogleAuthenticated());
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -158,9 +158,10 @@ export const GoogleMeetView: React.FC<GoogleMeetViewProps> = ({ workspaces = [] 
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = subscribeToAuthState((_user, hasToken) => {
-      setIsAuthenticated(hasToken);
-      if (hasToken) {
+    const unsubscribe = subscribeToAuthState((user, hasToken) => {
+      const authed = hasToken || Boolean(user);
+      setIsAuthenticated(authed);
+      if (authed) {
         loadConferenceRecords();
       }
     });

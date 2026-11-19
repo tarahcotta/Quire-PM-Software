@@ -41,7 +41,7 @@ import {
   addQuestionToGoogleForm,
   FormsApiError
 } from '../services/formsService';
-import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, isGoogleAuthenticated, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleFormsViewProps {
   workspaces?: Workspace[];
@@ -360,7 +360,7 @@ const FALLBACK_SUBMISSIONS: Record<string, GoogleFormSubmission[]> = {
 };
 
 export const GoogleFormsView: React.FC<GoogleFormsViewProps> = ({ workspaces = [] }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(isGoogleAuthenticated());
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [formsList, setFormsList] = useState<GoogleFormSummary[]>([]);
   const [selectedFormId, setSelectedFormId] = useState<string>('preview-soc2-audit');
@@ -395,9 +395,10 @@ export const GoogleFormsView: React.FC<GoogleFormsViewProps> = ({ workspaces = [
 
   // Check auth state on mount and subscribe to central updates
   useEffect(() => {
-    const unsubscribe = subscribeToAuthState((_user, hasToken) => {
-      setIsAuthenticated(hasToken);
-      if (hasToken) {
+    const unsubscribe = subscribeToAuthState((user, hasToken) => {
+      const authed = hasToken || Boolean(user);
+      setIsAuthenticated(authed);
+      if (authed) {
         loadForms(getAccessToken() || undefined);
       }
     });

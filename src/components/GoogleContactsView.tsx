@@ -43,7 +43,7 @@ import {
 } from '../services/contactsService';
 import { sendMessage } from '../services/gmailService';
 import { logWorkspaceActivity } from '../services/firebase';
-import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, isGoogleAuthenticated, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleContactsViewProps {
   workspaces?: Workspace[];
@@ -115,7 +115,7 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
 }) => {
   const [contacts, setContacts] = useState<GoogleContact[]>(PRESET_CONTACTS);
   const [selectedContact, setSelectedContact] = useState<GoogleContact | null>(PRESET_CONTACTS[0]);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(isGoogleAuthenticated());
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -235,9 +235,10 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
   };
 
   useEffect(() => {
-    const unsubscribe = subscribeToAuthState((_user, hasToken) => {
-      setIsAuthenticated(hasToken);
-      if (hasToken) {
+    const unsubscribe = subscribeToAuthState((user, hasToken) => {
+      const authed = hasToken || Boolean(user);
+      setIsAuthenticated(authed);
+      if (authed) {
         loadContacts();
       }
     });

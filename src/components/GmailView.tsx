@@ -33,6 +33,7 @@ import {
   signOutGoogle,
   getAccessToken,
   subscribeToAuthState,
+  isGoogleAuthenticated,
   onTokenExpiry,
 } from '../services/googleAuth';
 import {
@@ -55,7 +56,7 @@ interface Toast {
 
 export const GmailView: React.FC = () => {
   // Auth state
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(Boolean(getAccessToken()));
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(isGoogleAuthenticated());
   const [isAuthenticating, setIsAuthenticating] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<GmailUserProfile | null>(null);
@@ -114,8 +115,9 @@ export const GmailView: React.FC = () => {
   // Subscribe to auth changes and token expiry
   useEffect(() => {
     const unsubscribeAuth = subscribeToAuthState((user, hasToken) => {
-      setIsAuthenticated(hasToken);
-      if (hasToken) {
+      const authed = hasToken || Boolean(user);
+      setIsAuthenticated(authed);
+      if (authed) {
         fetchUserProfile()
           .then(setUserProfile)
           .catch(() => {});

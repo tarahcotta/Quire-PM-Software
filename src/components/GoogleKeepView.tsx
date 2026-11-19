@@ -41,7 +41,7 @@ import {
   KEEP_WEB_APP_URL,
   KeepApiError
 } from '../services/keepService';
-import { signInWithGoogle, getAccessToken, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, isGoogleAuthenticated, onTokenExpiry } from '../services/googleAuth';
 
 interface GoogleKeepViewProps {
   workspaces?: Workspace[];
@@ -175,7 +175,7 @@ const INITIAL_KEEP_NOTES: GoogleKeepNote[] = [
 
 export const GoogleKeepView: React.FC<GoogleKeepViewProps> = ({ workspaces = [] }) => {
   const [notes, setNotes] = useState<GoogleKeepNote[]>(INITIAL_KEEP_NOTES);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(isGoogleAuthenticated());
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -209,10 +209,15 @@ export const GoogleKeepView: React.FC<GoogleKeepViewProps> = ({ workspaces = [] 
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
   useEffect(() => {
-    const token = getAccessToken();
-    setIsAuthenticated(!!token);
+    const unsubscribeAuth = subscribeToAuthState((user, hasToken) => {
+      const authed = hasToken || Boolean(user);
+      setIsAuthenticated(authed);
+      if (authed) {
+        loadKeepNotes();
+      }
+    });
 
-    const unsubscribe = onTokenExpiry(() => {
+    const unsubscribeExpiry = onTokenExpiry(() => {
       setIsAuthenticated(false);
       setStatusMessage({
         text: 'Google session expired. Please sign in again.',
@@ -220,12 +225,9 @@ export const GoogleKeepView: React.FC<GoogleKeepViewProps> = ({ workspaces = [] 
       });
     });
 
-    if (token) {
-      loadKeepNotes();
-    }
-
     return () => {
-      unsubscribe();
+      unsubscribeAuth();
+      unsubscribeExpiry();
     };
   }, []);
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import {
   Folder,
   FolderOpen,
@@ -137,6 +137,23 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   >({});
   const [copiedHashId, setCopiedHashId] = useState<string | null>(null);
   const [tamperedVersionIds, setTamperedVersionIds] = useState<Record<string, boolean>>({});
+
+  // Keyboard Escape Handler for Modal & Drawer Dismissal (WCAG 2.1.2 / K-06)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showVerificationModal) {
+          setShowVerificationModal(false);
+        } else if (showAddParamModal) {
+          setShowAddParamModal(false);
+        } else if (showHistoryPanel) {
+          setShowHistoryPanel(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showVerificationModal, showAddParamModal, showHistoryPanel]);
 
   const activeDoc = documents.find((d) => d.id === selectedDocId) || documents[0];
 

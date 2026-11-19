@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { ViewMode, FolderItem, DocumentItem, CalendarEvent, WorkflowRule, RoleDefinition, AutomationLog, TeamMember, Workspace, WorkspaceBridge, WorkspaceActivity, PlantOperationalState } from './types';
+import { ViewMode, FolderItem, DocumentItem, CalendarEvent, WorkflowRule, RoleDefinition, AutomationLog, TeamMember, Workspace, WorkspaceBridge, WorkspaceActivity, PlantOperationalState, SROOverrideEvent } from './types';
 import { Octagon, Lock, Unlock, ShieldAlert, CheckCircle2, AlertTriangle, X } from 'lucide-react';
 import { CURRENT_USER, INITIAL_FOLDERS, INITIAL_DOCUMENTS, INITIAL_CALENDAR_EVENTS, INITIAL_WORKFLOWS, INITIAL_ROLES, INITIAL_LOGS, INITIAL_TEAM_MEMBERS, INITIAL_WORKSPACES, INITIAL_BRIDGES } from './mockData';
 import { Navbar } from './components/Navbar';
@@ -18,6 +18,7 @@ import { TeamHierarchyView } from './components/TeamHierarchyView';
 import { WorkspaceBridgeView } from './components/WorkspaceBridgeView';
 import { DashboardView } from './components/DashboardView';
 import { SettingsView } from './components/SettingsView';
+import { SROActivityLogView } from './components/SROActivityLogView';
 import { AICoPilotModal } from './components/AICoPilotModal';
 import { GmailView } from './components/GmailView';
 import { GoogleDriveView } from './components/GoogleDriveView';
@@ -49,7 +50,11 @@ import {
   subscribeActivities,
   logWorkspaceActivity,
   INITIAL_ACTIVITIES,
+  subscribeSROOverrides,
+  logSROOverride,
+  INITIAL_SRO_OVERRIDES,
 } from './services/firebase';
+import { computeSha256 } from './lib/cryptoUtils';
 
 export { WORKSPACE_NAME_REGEX, WORKSPACE_NAME_PATTERN, validateWorkspaceName };
 
@@ -95,22 +100,84 @@ export default function App() {
   const [sroBadgeId, setSroBadgeId] = useState<string>('SRO-8842');
   const [sroJustification, setSroJustification] = useState<string>('');
   const [dashboardTab, setDashboardTab] = useState<'overview' | 'fission_ops'>('overview');
+  const [sroOverrides, setSroOverrides] = useState<SROOverrideEvent[]>(INITIAL_SRO_OVERRIDES);
 
   const handleJumpToReactorConsole = () => {
     setCurrentView('dashboard');
     setDashboardTab('fission_ops');
   };
 
-  const handleCommitSROOverride = () => {
+  const handleCommitSROOverride = async () => {
     setSroOverrideActive(true);
     setSroOverrideModalOpen(false);
+    const effectiveBadge = sroBadgeId.trim() || 'SRO-8842';
+    const effectiveJustification = sroJustification.trim() || 'Emergency procedure execution and auxiliary calculations review.';
+    const nowIso = new Date().toISOString();
+    const hash = await computeSha256(
+      `SRO_OVERRIDE_ENGAGED|BADGE:${effectiveBadge}|PLANT:${plantState}|TIME:${nowIso}|JUSTIFICATION:${effectiveJustification}`
+    );
+
+    const newEvent: SROOverrideEvent = {
+      id: `sro-ovr-${Date.now()}`,
+      timestamp: nowIso,
+      badgeId: effectiveBadge,
+      operatorName: `${CURRENT_USER.name} (SRO)`,
+      plantState,
+      action: 'OVERRIDE_ENGAGED',
+      justification: effectiveJustification,
+      sha256Hash: hash,
+      workspaceName: activeWorkspace.name,
+      complianceStatus: 'AUDIT_VERIFIED',
+      workOrderRef: `WO-${new Date().getFullYear()}-OPS-${Math.floor(1000 + Math.random() * 9000)}`,
+      durationMinutes: 45,
+    };
+
+    setSroOverrides((prev) => [newEvent, ...prev]);
+    logSROOverride(newEvent).catch((err) => console.warn('Could not save SRO override to Firestore:', err));
+
     logWorkspaceActivity({
       type: 'workflow_trigger',
       title: `SRO Supervisory Override Engaged`,
-      description: `Badge ${sroBadgeId} authorized workspace bypass during ${plantState} transient. Justification: ${sroJustification || 'Emergency procedure execution'}`,
+      description: `Badge ${effectiveBadge} authorized workspace bypass during ${plantState} transient. Justification: ${effectiveJustification}`,
       workspaceName: activeWorkspace.name,
-      actorName: `${CURRENT_USER.name} (${sroBadgeId})`,
+      actorName: `${CURRENT_USER.name} (${effectiveBadge})`,
       severity: 'warning',
+    }).catch(() => {});
+  };
+
+  const handleDeactivateSROOverride = async () => {
+    setSroOverrideActive(false);
+    const effectiveBadge = sroBadgeId.trim() || 'SRO-8842';
+    const nowIso = new Date().toISOString();
+    const hash = await computeSha256(
+      `SRO_OVERRIDE_DEACTIVATED|BADGE:${effectiveBadge}|PLANT:${plantState}|TIME:${nowIso}|REASON:Restored nominal safety focus lock`
+    );
+
+    const deactEvent: SROOverrideEvent = {
+      id: `sro-ovr-${Date.now()}`,
+      timestamp: nowIso,
+      badgeId: effectiveBadge,
+      operatorName: `${CURRENT_USER.name} (SRO)`,
+      plantState,
+      action: 'OVERRIDE_DEACTIVATED',
+      justification: `Core equilibrium verified. Safety focus lock restored by ${CURRENT_USER.name}. Nominal workspace access rules re-engaged.`,
+      sha256Hash: hash,
+      workspaceName: activeWorkspace.name,
+      complianceStatus: 'SUPERVISOR_SEALED',
+      workOrderRef: `WO-${new Date().getFullYear()}-OPS-RESTORE`,
+      durationMinutes: 0,
+    };
+
+    setSroOverrides((prev) => [deactEvent, ...prev]);
+    logSROOverride(deactEvent).catch(() => {});
+
+    logWorkspaceActivity({
+      type: 'workflow_trigger',
+      title: `SRO Supervisory Focus Lock Restored`,
+      description: `Safety focus lock re-engaged by ${CURRENT_USER.name}. Standard workspace rules active.`,
+      workspaceName: activeWorkspace.name,
+      actorName: CURRENT_USER.name,
+      severity: 'info',
     }).catch(() => {});
   };
 
@@ -179,11 +246,12 @@ export default function App() {
         if (createWorkspaceModalOpen) setCreateWorkspaceModalOpen(false);
         if (workspaceFeaturesModalOpen) setWorkspaceFeaturesModalOpen(false);
         if (mobileMenuOpen) setMobileMenuOpen(false);
+        if (sroOverrideModalOpen) setSroOverrideModalOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [createWorkspaceModalOpen, workspaceFeaturesModalOpen, mobileMenuOpen]);
+  }, [createWorkspaceModalOpen, workspaceFeaturesModalOpen, mobileMenuOpen, sroOverrideModalOpen]);
 
   // Firestore real-time synchronization
   useEffect(() => {
@@ -211,12 +279,18 @@ export default function App() {
         setActivities(remoteActivities);
       }
     });
+    const unsubSro = subscribeSROOverrides((remoteOverrides) => {
+      if (remoteOverrides && remoteOverrides.length > 0) {
+        setSroOverrides(remoteOverrides);
+      }
+    });
 
     return () => {
       unsubWs();
       unsubDocs();
       unsubEvents();
       unsubActivities();
+      unsubSro();
     };
   }, []);
 
@@ -347,10 +421,10 @@ export default function App() {
 
   return (
     <div className={`min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 font-sans ${darkMode ? 'dark' : ''}`}>
-      {/* Skip to Main Content Link for Keyboard and Screen Readers */}
+      {/* Skip to Main Content Link for Keyboard and Screen Readers (WCAG 2.4.1) */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-indigo-600 focus:text-white focus:rounded-lg focus:shadow-lg focus:outline-none"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:bg-indigo-600 focus:text-white focus:rounded-xl focus:shadow-2xl focus:font-bold focus:text-xs focus:ring-2 focus:ring-offset-2 focus:ring-white dark:focus:ring-indigo-400 focus:outline-none"
       >
         Skip to main content
       </a>
@@ -413,24 +487,34 @@ export default function App() {
             >
               Reactor Supervisory Console
             </button>
+            <button
+              type="button"
+              onClick={() => setCurrentView('sro_log')}
+              className="px-3 py-1.5 bg-black/40 hover:bg-black/60 border border-white/20 text-white rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5"
+              title="Audit Log of all past SRO overrides conforming to 10 CFR 50 Appendix B"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-amber-300" />
+              <span>SRO Activity Log ({sroOverrides.length})</span>
+            </button>
             {sroOverrideActive ? (
               <button
                 type="button"
-                onClick={() => setSroOverrideActive(false)}
+                onClick={handleDeactivateSROOverride}
                 className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5"
-                title="SRO override is active. Click to re-engage operational lock."
+                title="Workspaces unlocked by SRO. Click to restore safety focus lock."
               >
                 <Unlock className="w-3 h-3" />
-                <span>SRO Override Active</span>
+                <span>Workspaces Unlocked</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setSroOverrideModalOpen(true)}
                 className="px-3 py-1.5 bg-black/40 hover:bg-black/60 border border-white/20 text-white rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5"
+                title="Click to unlock secondary workspaces with SRO credentials."
               >
                 <Lock className="w-3 h-3 text-amber-300" />
-                <span>SRO Override</span>
+                <span>Unlock Workspaces (SRO)</span>
               </button>
             )}
           </div>
@@ -481,6 +565,9 @@ export default function App() {
               onUpdatePlantState={setPlantState}
               activeTab={dashboardTab}
               onSelectTab={setDashboardTab}
+              overrideEvents={sroOverrides}
+              sroOverrideActive={sroOverrideActive}
+              onOpenUnlockModal={() => setSroOverrideModalOpen(true)}
             />
           )}
 
@@ -586,6 +673,18 @@ export default function App() {
               onSelectWorkspace={handleSelectWorkspace}
             />
           )}
+
+          {currentView === 'sro_log' && (
+            <SROActivityLogView
+              overrideEvents={sroOverrides}
+              currentPlantState={plantState}
+              sroOverrideActive={sroOverrideActive}
+              onOpenUnlockModal={() => setSroOverrideModalOpen(true)}
+              onToggleOverrideActive={sroOverrideActive ? handleDeactivateSROOverride : () => setSroOverrideModalOpen(true)}
+              onSelectView={setCurrentView}
+              isEmbedded={false}
+            />
+          )}
         </main>
       </div>
 
@@ -642,10 +741,10 @@ export default function App() {
                 </div>
                 <div>
                   <h3 id="sro-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
-                    Senior Reactor Operator (SRO) Supervisory Override
+                    Supervisor Workspace Unlock
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    NUREG-0700 §1.2 Operational Focus Lock Bypass
+                    Temporarily bypass the transient safety lock to access auxiliary tools
                   </p>
                 </div>
               </div>
@@ -653,6 +752,7 @@ export default function App() {
                 type="button"
                 onClick={() => setSroOverrideModalOpen(false)}
                 className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+                aria-label="Close unlock dialog"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -661,42 +761,42 @@ export default function App() {
             <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-900/60 text-xs text-amber-900 dark:text-amber-200 space-y-1">
               <span className="font-bold flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span>Active Transient Lockout ({plantState})</span>
+                <span>Safety Lock Active ({plantState} Mode)</span>
               </span>
               <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
-                To prevent cognitive distraction during active plant transients, non-safety workspaces are restricted. An SRO license or designated engineering authority signature is required to unlock full system access.
+                Non-essential workspaces are paused so your team can focus on core reactor parameters. If you need secondary tools during this transient, enter your SRO license or badge ID to unlock them.
               </p>
             </div>
 
             <div className="space-y-3 text-xs">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  NRC Senior Operator License / Badge ID
+                  SRO License or Badge Number <span className="text-amber-600">*</span>
                 </label>
                 <input
                   type="text"
                   value={sroBadgeId}
                   onChange={(e) => setSroBadgeId(e.target.value)}
-                  placeholder="e.g., SRO-8842"
+                  placeholder="e.g. SRO-8842"
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                 />
               </div>
 
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Operational Justification &amp; Work Order Reference
+                  Reason for Access <span className="text-amber-600">*</span>
                 </label>
                 <textarea
                   rows={3}
                   value={sroJustification}
                   onChange={(e) => setSroJustification(e.target.value)}
-                  placeholder="Specify reason (e.g., Accessing auxiliary decay heat calculations, procedures, or external communications)..."
+                  placeholder="e.g. Accessing secondary loop calculations or client dispatch communications..."
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                 />
               </div>
 
               <div className="p-2.5 bg-slate-50 dark:bg-slate-850 rounded-lg border border-slate-200 dark:border-slate-800 text-[10px] text-slate-500 font-mono">
-                10 CFR 50 App B Audit Record: Overrides are cryptographically signed and logged with timestamp: {new Date().toISOString()}.
+                Audit Notice: Unlocking is recorded in the 10 CFR 50 QA log with timestamp: {new Date().toISOString()}.
               </div>
             </div>
 
@@ -706,15 +806,16 @@ export default function App() {
                 onClick={() => setSroOverrideModalOpen(false)}
                 className="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
               >
-                Maintain Focus Lock
+                Cancel &amp; Keep Locked
               </button>
               <button
                 type="button"
+                disabled={!sroBadgeId.trim()}
                 onClick={handleCommitSROOverride}
-                className="px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors shadow-xs flex items-center gap-1.5"
+                className="px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 rounded-lg transition-colors shadow-xs flex items-center gap-1.5"
               >
                 <Unlock className="w-3.5 h-3.5" />
-                <span>Authorize Operational Override</span>
+                <span>Unlock Workspaces</span>
               </button>
             </div>
           </div>

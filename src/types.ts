@@ -1,4 +1,4 @@
-export type ViewMode = 'workspace' | 'calendar' | 'workflows' | 'rbac' | 'dashboard' | 'settings' | 'team' | 'bridges' | 'gmail' | 'drive' | 'maps' | 'sheets' | 'docs' | 'slides' | 'tasks' | 'chat' | 'forms' | 'keep' | 'meet' | 'contacts' | 'classroom';
+export type ViewMode = 'workspace' | 'calendar' | 'workflows' | 'rbac' | 'dashboard' | 'settings' | 'team' | 'bridges' | 'gmail' | 'drive' | 'maps' | 'sheets' | 'docs' | 'slides' | 'tasks' | 'chat' | 'forms' | 'keep' | 'meet' | 'contacts' | 'classroom' | 'sro_log';
 
 export interface GoogleChatSpace {
   name: string;
@@ -682,4 +682,26 @@ export interface WorkspaceStructureTemplate {
   folders: TemplateFolderDef[];
   documents: TemplateDocumentDef[];
 }
+
+export type SROOverrideAction =
+  | 'OVERRIDE_ENGAGED'
+  | 'OVERRIDE_DEACTIVATED'
+  | 'PARAM_SAFETY_BYPASS'
+  | 'SCRAM_MANUAL_TRIP';
+
+export interface SROOverrideEvent {
+  id: string;
+  timestamp: string;
+  badgeId: string;
+  operatorName: string;
+  plantState: PlantOperationalState;
+  action: SROOverrideAction;
+  justification: string;
+  sha256Hash: string;
+  workspaceName: string;
+  complianceStatus: 'AUDIT_VERIFIED' | 'PENDING_NRC_REVIEW' | 'SUPERVISOR_SEALED';
+  workOrderRef?: string;
+  durationMinutes?: number;
+}
+
 

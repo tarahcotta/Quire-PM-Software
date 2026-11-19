@@ -289,6 +289,31 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
     }
   }, []);
 
+  // Handle ESC key and focus management (WCAG 2.1.2)
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isCreatingCustomTemplate) {
+          setIsCreatingCustomTemplate(false);
+        } else {
+          onClose();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    const timeout = setTimeout(() => {
+      wsInputRef.current?.focus();
+    }, 50);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      clearTimeout(timeout);
+    };
+  }, [isOpen, isCreatingCustomTemplate, onClose]);
+
   const saveCustomTemplatesToStorage = (updatedTemplates: WorkspaceStructureTemplate[]) => {
     try {
       const onlyCustom = updatedTemplates.filter((t) => t.isCustom);
@@ -609,8 +634,8 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
                   </div>
 
                   {customBuilderError && (
-                    <div className="p-2 bg-red-50 dark:bg-red-950/40 border border-red-200 text-red-700 dark:text-red-300 rounded text-[11px] flex items-center gap-1.5">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <div role="alert" className="p-2 bg-red-50 dark:bg-red-950/40 border border-red-200 text-red-700 dark:text-red-300 rounded text-[11px] flex items-center gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>{customBuilderError}</span>
                     </div>
                   )}

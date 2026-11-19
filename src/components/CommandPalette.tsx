@@ -11,6 +11,7 @@ import {
   CalendarPlus,
   Workflow,
   ShieldCheck,
+  ShieldAlert,
   Users,
   Mail,
   HardDrive,
@@ -348,6 +349,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         keywords: ['rbac', 'security', 'permissions', 'roles', 'access', 'audit'],
         action: () => {
           onSelectView('rbac');
+          onClose();
+        },
+      },
+      {
+        id: 'nav-sro-log',
+        title: 'SRO Activity Log & Audit Trail',
+        description: '10 CFR 50 App B immutable record of licensed operator overrides & hashes',
+        category: 'Platform Tools',
+        icon: ShieldAlert,
+        accentColor: 'text-amber-600 dark:text-amber-400',
+        badge: '10 CFR 50',
+        keywords: ['sro', 'override', 'audit', '10 cfr 50', 'nureg-0700', 'log', 'reactor', 'nuclear', 'oklo', 'sha256', 'supervisory'],
+        action: () => {
+          onSelectView('sro_log');
           onClose();
         },
       }

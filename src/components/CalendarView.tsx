@@ -22,7 +22,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { CalendarEvent } from '../types';
-import { getAccessToken, signInWithGoogle, subscribeToAuthState } from '../services/googleAuth';
+import { getAccessToken, signInWithGoogle, subscribeToAuthState, isGoogleAuthenticated } from '../services/googleAuth';
 import {
   listGoogleEvents,
   createGoogleEvent,
@@ -57,7 +57,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const [timezone, setTimezone] = useState('America/New_York (UTC-5)');
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'synced' | 'syncing' | 'error'>('synced');
-  const [hasGoogleAuth, setHasGoogleAuth] = useState<boolean>(Boolean(getAccessToken()));
+  const [hasGoogleAuth, setHasGoogleAuth] = useState<boolean>(isGoogleAuthenticated());
 
   // Add Event Form State
   const [showAddModal, setShowAddModal] = useState(openAddModal);
@@ -116,8 +116,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   // Monitor Google Auth state
   useEffect(() => {
-    const unsubscribe = subscribeToAuthState((_user, hasToken) => {
-      setHasGoogleAuth(hasToken);
+    const unsubscribe = subscribeToAuthState((user, hasToken) => {
+      setHasGoogleAuth(hasToken || Boolean(user));
     });
     return () => unsubscribe();
   }, []);

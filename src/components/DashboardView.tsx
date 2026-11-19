@@ -29,9 +29,12 @@ import {
   Octagon,
   Circle,
   ShieldAlert,
+  Unlock,
+  History,
 } from 'lucide-react';
-import { DocumentItem, CalendarEvent, WorkflowRule, PlantOperationalState } from '../types';
+import { DocumentItem, CalendarEvent, WorkflowRule, PlantOperationalState, SROOverrideEvent } from '../types';
 import { WorkspaceActivityBarChart } from './WorkspaceActivityBarChart';
+import { SROActivityLogView } from './SROActivityLogView';
 
 interface DashboardViewProps {
   documents: DocumentItem[];
@@ -43,6 +46,9 @@ interface DashboardViewProps {
   onUpdatePlantState?: (state: PlantOperationalState) => void;
   activeTab?: 'overview' | 'fission_ops';
   onSelectTab?: (tab: 'overview' | 'fission_ops') => void;
+  overrideEvents?: SROOverrideEvent[];
+  sroOverrideActive?: boolean;
+  onOpenUnlockModal?: () => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -55,8 +61,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onUpdatePlantState,
   activeTab,
   onSelectTab,
+  overrideEvents = [],
+  sroOverrideActive = false,
+  onOpenUnlockModal,
 }) => {
   const [internalTab, setInternalTab] = useState<'overview' | 'fission_ops'>('overview');
+  const [fissionViewSection, setFissionViewSection] = useState<'console' | 'sro_log'>('console');
   const dashboardTab = activeTab ?? internalTab;
   const setDashboardTab = (tab: 'overview' | 'fission_ops') => {
     setInternalTab(tab);
@@ -210,33 +220,49 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Executive View Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3 shrink-0">
-        <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800" role="tablist" aria-label="Executive dashboard views">
+        <div
+          className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800"
+          role="tablist"
+          aria-label="Executive dashboard views"
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              setDashboardTab(dashboardTab === 'overview' ? 'fission_ops' : 'overview');
+            }
+          }}
+        >
           <button
             type="button"
             role="tab"
+            id="tab-overview"
             aria-selected={dashboardTab === 'overview'}
+            aria-controls="panel-overview"
+            tabIndex={dashboardTab === 'overview' ? 0 : -1}
             onClick={() => setDashboardTab('overview')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
               dashboardTab === 'overview'
                 ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <LayoutDashboard className="w-4 h-4" />
+            <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
             <span>Platform Overview</span>
           </button>
           <button
             type="button"
             role="tab"
+            id="tab-fission-ops"
             aria-selected={dashboardTab === 'fission_ops'}
+            aria-controls="panel-fission-ops"
+            tabIndex={dashboardTab === 'fission_ops' ? 0 : -1}
             onClick={() => setDashboardTab('fission_ops')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
               dashboardTab === 'fission_ops'
                 ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Radio className="w-4 h-4 text-emerald-500" />
+            <Radio className="w-4 h-4 text-emerald-500" aria-hidden="true" />
             <span>Fast-Fission & Delivery Assurance (NUREG-0700 / PPA)</span>
             <span className="text-[9px] font-mono uppercase bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 px-1.5 py-0.5 rounded font-bold">
               100 MW Active
@@ -245,24 +271,93 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
           <span>Operational Health: Autonomous Safe Passive State</span>
         </div>
       </div>
 
       {dashboardTab === 'fission_ops' ? (
         /* Advanced Fast-Fission & Delivery Assurance Console */
-        <div className="space-y-6 sm:space-y-8 animate-fade-in">
-          {/* Plant Operational State Banner conforming to NUREG-0700 §4 Alarm Triage */}
-          <div className={`p-5 sm:p-6 rounded-2xl border transition-all ${
-            plantState === 'NOMINAL'
-              ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800/80'
-              : plantState === 'ADVISORY'
-              ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/80'
-              : plantState === 'WARNING'
-              ? 'bg-orange-50/50 dark:bg-orange-950/20 border-orange-300 dark:border-orange-800/80'
-              : 'bg-rose-50/60 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800/90'
-          }`}>
+        <div role="tabpanel" id="panel-fission-ops" aria-labelledby="tab-fission-ops" tabIndex={0} className="space-y-6 sm:space-y-8 animate-fade-in focus:outline-none">
+          {/* Reactor Supervisory Console Sub-Navigation Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+            <div className="flex items-center gap-1.5" role="tablist" aria-label="Reactor console sections">
+              <button
+                type="button"
+                role="tab"
+                id="fission-subtab-console"
+                aria-selected={fissionViewSection === 'console'}
+                onClick={() => setFissionViewSection('console')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  fissionViewSection === 'console'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Radio className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Core Telemetry &amp; PPA Grid</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                id="fission-subtab-sro-log"
+                aria-selected={fissionViewSection === 'sro_log'}
+                onClick={() => setFissionViewSection('sro_log')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                  fissionViewSection === 'sro_log'
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>SRO Activity Log &amp; Audit Trail</span>
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                  fissionViewSection === 'sro_log' ? 'bg-white/20 text-white' : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                }`}>
+                  {overrideEvents?.length || 4}
+                </span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-[11px] font-mono text-slate-400 hidden sm:inline">
+                10 CFR 50 App B Ledger Active
+              </span>
+              {onOpenUnlockModal && (
+                <button
+                  type="button"
+                  onClick={onOpenUnlockModal}
+                  className="px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900 rounded-lg flex items-center gap-1.5 transition-colors shadow-2xs"
+                >
+                  <Unlock className="w-3 h-3" />
+                  <span>Record SRO Override</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {fissionViewSection === 'sro_log' ? (
+            <SROActivityLogView
+              overrideEvents={overrideEvents}
+              currentPlantState={plantState}
+              sroOverrideActive={sroOverrideActive}
+              onOpenUnlockModal={onOpenUnlockModal}
+              onSelectView={onSelectView}
+              isEmbedded={true}
+            />
+          ) : (
+            <>
+              {/* Plant Operational State Banner conforming to NUREG-0700 §4 Alarm Triage */}
+              <div className={`p-5 sm:p-6 rounded-2xl border transition-all ${
+                plantState === 'NOMINAL'
+                  ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800/80'
+                  : plantState === 'ADVISORY'
+                  ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/80'
+                  : plantState === 'WARNING'
+                  ? 'bg-orange-50/50 dark:bg-orange-950/20 border-orange-300 dark:border-orange-800/80'
+                  : 'bg-rose-50/60 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800/90'
+              }`}>
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -522,10 +617,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               ))}
             </div>
           </div>
+            </>
+          )}
         </div>
       ) : (
         /* Standard Platform Overview Tab */
-        <>
+        <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabIndex={0} className="space-y-6 sm:space-y-8 focus:outline-none">
           {/* KPI Cards (Accessible Buttons) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             <button
@@ -950,7 +1047,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
       </div>
-        </>
+        </div>
       )}
     </div>
   );

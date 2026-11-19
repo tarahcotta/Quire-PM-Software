@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { LayoutDashboard, FolderTree, Calendar, Workflow, ShieldCheck, Settings, Users, Network, Mail, HardDrive, FileSpreadsheet, FileText, Presentation, ListTodo, Globe, MessageSquare, ListChecks, StickyNote, Video, Contact, GraduationCap, Layers, X, Sliders, Lock, AlertTriangle, Octagon, Circle } from 'lucide-react';
+import { LayoutDashboard, FolderTree, Calendar, Workflow, ShieldCheck, Settings, Users, Network, Mail, HardDrive, FileSpreadsheet, FileText, Presentation, ListTodo, Globe, MessageSquare, ListChecks, StickyNote, Video, Contact, GraduationCap, Layers, X, Sliders, Lock, AlertTriangle, Octagon, Circle, ShieldAlert } from 'lucide-react';
 import { ViewMode, WorkspaceActivity, Workspace, PlantOperationalState } from '../types';
 import { WorkspaceActivityWidget } from './WorkspaceActivity';
 
@@ -52,6 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'calendar' as ViewMode, label: 'Calendar & Sync', icon: Calendar },
     { id: 'workflows' as ViewMode, label: 'Automations & RRULE', icon: Workflow },
     { id: 'rbac' as ViewMode, label: 'Access Control (RBAC)', icon: ShieldCheck },
+    { id: 'sro_log' as ViewMode, label: 'SRO Activity Log (10 CFR 50)', icon: ShieldAlert },
     { id: 'settings' as ViewMode, label: 'Platform Settings', icon: Settings },
   ];
 

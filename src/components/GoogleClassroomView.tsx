@@ -50,7 +50,7 @@ import {
   PRESET_COURSES,
   ClassroomApiError,
 } from '../services/classroomService';
-import { signInWithGoogle, getAccessToken, subscribeToAuthState, onTokenExpiry } from '../services/googleAuth';
+import { signInWithGoogle, getAccessToken, subscribeToAuthState, isGoogleAuthenticated, onTokenExpiry } from '../services/googleAuth';
 import { logWorkspaceActivity } from '../services/firebase';
 
 interface GoogleClassroomViewProps {
@@ -75,7 +75,7 @@ export const GoogleClassroomView: React.FC<GoogleClassroomViewProps> = ({
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   // Authentication State
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(Boolean(getAccessToken()));
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(isGoogleAuthenticated());
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -104,9 +104,10 @@ export const GoogleClassroomView: React.FC<GoogleClassroomViewProps> = ({
 
   // Handle Central Auth State
   useEffect(() => {
-    const unsub = subscribeToAuthState((_user, hasToken) => {
-      setIsAuthenticated(hasToken);
-      if (!hasToken) {
+    const unsub = subscribeToAuthState((user, hasToken) => {
+      const authed = hasToken || Boolean(user);
+      setIsAuthenticated(authed);
+      if (!authed) {
         setAuthError(null);
       }
     });

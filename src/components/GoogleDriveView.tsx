@@ -31,7 +31,7 @@ import {
   Import,
 } from 'lucide-react';
 import { GoogleDriveFile, GoogleDriveAbout, DocumentItem } from '../types';
-import { getAccessToken, signInWithGoogle, subscribeToAuthState } from '../services/googleAuth';
+import { getAccessToken, signInWithGoogle, subscribeToAuthState, isGoogleAuthenticated } from '../services/googleAuth';
 import {
   fetchDriveFiles,
   fetchDriveAbout,
@@ -54,7 +54,7 @@ interface GoogleDriveViewProps {
 }
 
 export const GoogleDriveView: React.FC<GoogleDriveViewProps> = ({ onImportDocument }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(Boolean(getAccessToken()));
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(isGoogleAuthenticated());
   const [isAuthenticating, setIsAuthenticating] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -104,8 +104,8 @@ export const GoogleDriveView: React.FC<GoogleDriveViewProps> = ({ onImportDocume
 
   // Monitor Auth State
   useEffect(() => {
-    const unsubscribe = subscribeToAuthState((_user, hasToken) => {
-      setIsAuthenticated(hasToken);
+    const unsubscribe = subscribeToAuthState((user, hasToken) => {
+      setIsAuthenticated(hasToken || Boolean(user));
     });
     return () => unsubscribe();
   }, []);

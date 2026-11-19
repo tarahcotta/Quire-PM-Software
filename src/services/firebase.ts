@@ -17,7 +17,7 @@ import {
   enableIndexedDbPersistence,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
-import { Workspace, DocumentItem, CalendarEvent, WorkflowRule, WorkspaceActivity } from '../types';
+import { Workspace, DocumentItem, CalendarEvent, WorkflowRule, WorkspaceActivity, SROOverrideEvent } from '../types';
 
 // Initialize singleton app
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
@@ -336,4 +336,110 @@ export async function logWorkspaceActivity(
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
+
+// 7. SRO Override Activity Log (10 CFR 50 Appendix B Immutable Audit Trail)
+export const INITIAL_SRO_OVERRIDES: SROOverrideEvent[] = [
+  {
+    id: 'sro-ovr-101',
+    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    badgeId: 'SRO-8842',
+    operatorName: 'Alex Vance (Lead SRO)',
+    plantState: 'WARNING',
+    action: 'OVERRIDE_ENGAGED',
+    justification: 'Radial heat-pipe temperature variance exceeded 12°C in Sector B. Authorized bypass to access auxiliary decay heat conduction runbooks and calibrate secondary cooling trim louvers.',
+    sha256Hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    workspaceName: 'Aurora-01 Commercial Powerhouse',
+    complianceStatus: 'AUDIT_VERIFIED',
+    workOrderRef: 'WO-2026-NUC-0891',
+    durationMinutes: 48,
+  },
+  {
+    id: 'sro-ovr-102',
+    timestamp: new Date(Date.now() - 72 * 60 * 1000).toISOString(),
+    badgeId: 'SRO-8842',
+    operatorName: 'Alex Vance (Lead SRO)',
+    plantState: 'NOMINAL',
+    action: 'OVERRIDE_DEACTIVATED',
+    justification: 'Heat-pipe Sector B thermal equilibrium restored to nominal 652°C. Trim louvers confirmed steady-state. Focus lock re-engaged.',
+    sha256Hash: '7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069',
+    workspaceName: 'Aurora-01 Commercial Powerhouse',
+    complianceStatus: 'SUPERVISOR_SEALED',
+    workOrderRef: 'WO-2026-NUC-0891',
+    durationMinutes: 0,
+  },
+  {
+    id: 'sro-ovr-103',
+    timestamp: new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString(),
+    badgeId: 'SRO-4209',
+    operatorName: 'Elena Rostova (Senior Safety Auditor)',
+    plantState: 'ADVISORY',
+    action: 'OVERRIDE_ENGAGED',
+    justification: 'Routine Balance-of-Plant turbine synchronization check. Bypassed document restrictions to verify 100 MW PPA interconnection telemetry with Helios AI Compute switchyard.',
+    sha256Hash: 'cb230751b94e22c544d93ee4deea62125f17d7e35b71db414ef7ee1a9665bc75',
+    workspaceName: 'Core Platform Engineering',
+    complianceStatus: 'AUDIT_VERIFIED',
+    workOrderRef: 'WO-2026-PPA-4412',
+    durationMinutes: 35,
+  },
+  {
+    id: 'sro-ovr-104',
+    timestamp: new Date(Date.now() - 74 * 60 * 60 * 1000).toISOString(),
+    badgeId: 'SRO-3118',
+    operatorName: 'Marcus Sterling (Operations Manager)',
+    plantState: 'PASSIVE_SCRAM',
+    action: 'OVERRIDE_ENGAGED',
+    justification: 'Quarterly NUREG-0700 automated shutdown simulation drill. Bypassed UI restriction to verify natural convection air-cooling damper release and inspect Doppler reactivity curves.',
+    sha256Hash: '38b4d82eb7d8c471d4ddb51f044bb77576a9117cf4876b3cf35a907293a38ca8',
+    workspaceName: 'European Operations Hub',
+    complianceStatus: 'SUPERVISOR_SEALED',
+    workOrderRef: 'DRILL-Q4-SIM-09',
+    durationMinutes: 62,
+  },
+];
+
+export function subscribeSROOverrides(
+  onUpdate: (events: SROOverrideEvent[]) => void,
+  onError?: (error: Error) => void
+): () => void {
+  const colPath = 'sro_overrides';
+  return onSnapshot(
+    collection(db, colPath),
+    (snapshot) => {
+      if (!snapshot.empty) {
+        const list: SROOverrideEvent[] = [];
+        snapshot.forEach((d) => {
+          list.push(d.data() as SROOverrideEvent);
+        });
+        list.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+        onUpdate(list);
+      } else {
+        INITIAL_SRO_OVERRIDES.forEach((ev) => {
+          setDoc(doc(db, colPath, ev.id), ev).catch(() => {});
+        });
+        onUpdate(INITIAL_SRO_OVERRIDES);
+      }
+    },
+    (error) => {
+      onError?.(error as Error);
+      handleFirestoreError(error, OperationType.GET, colPath);
+    }
+  );
+}
+
+export async function logSROOverride(
+  ev: Omit<SROOverrideEvent, 'id'> & { id?: string }
+): Promise<void> {
+  const id = ev.id || `sro-ovr-${Date.now()}`;
+  const record: SROOverrideEvent = {
+    ...ev,
+    id,
+  };
+  const path = `sro_overrides/${id}`;
+  try {
+    await setDoc(doc(db, 'sro_overrides', id), record);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
 

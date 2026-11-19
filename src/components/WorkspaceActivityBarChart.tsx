@@ -16,6 +16,7 @@ import {
   ArrowUpRight,
   Sparkles,
   Info,
+  Table,
 } from 'lucide-react';
 import { DocumentItem, CalendarEvent } from '../types';
 
@@ -50,6 +51,7 @@ export const WorkspaceActivityBarChart: React.FC<WorkspaceActivityBarChartProps>
   const [hoveredDay, setHoveredDay] = useState<DayActivityData | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>(680);
+  const [showDataTable, setShowDataTable] = useState<boolean>(false);
 
   // Generate 7-day chronological activity dataset
   const activityData = useMemo<DayActivityData[]>(() => {
@@ -241,7 +243,7 @@ export const WorkspaceActivityBarChart: React.FC<WorkspaceActivityBarChartProps>
       const key = metricFilter === 'documents' ? 'docUpdates' : 'eventChanges';
       const color = metricFilter === 'documents' ? docColor : eventColor;
 
-      g.selectAll('.activity-bar')
+      const singleBars = g.selectAll('.activity-bar')
         .data(activityData)
         .enter()
         .append('rect')
@@ -254,6 +256,9 @@ export const WorkspaceActivityBarChart: React.FC<WorkspaceActivityBarChartProps>
         .attr('rx', 4)
         .attr('ry', 4)
         .attr('opacity', 0.9);
+
+      singleBars.append('title')
+        .text((d) => `${d.label}: ${d[key]} ${metricFilter === 'documents' ? 'document updates' : 'event changes'}`);
     } else if (chartType === 'grouped') {
       // Grouped Bar View
       const subXScale = d3
@@ -281,7 +286,9 @@ export const WorkspaceActivityBarChart: React.FC<WorkspaceActivityBarChartProps>
         .attr('fill', docColor)
         .attr('rx', 3.5)
         .attr('ry', 3.5)
-        .attr('opacity', 0.92);
+        .attr('opacity', 0.92)
+        .append('title')
+        .text((d) => `${d.label}: ${d.docUpdates} document updates`);
 
       // Event changes bar
       dayGroup
@@ -294,7 +301,9 @@ export const WorkspaceActivityBarChart: React.FC<WorkspaceActivityBarChartProps>
         .attr('fill', eventColor)
         .attr('rx', 3.5)
         .attr('ry', 3.5)
-        .attr('opacity', 0.92);
+        .attr('opacity', 0.92)
+        .append('title')
+        .text((d) => `${d.label}: ${d.eventChanges} event changes`);
     } else {
       // Stacked Bar View
       const stack = d3
@@ -324,7 +333,9 @@ export const WorkspaceActivityBarChart: React.FC<WorkspaceActivityBarChartProps>
         .attr('width', xScale.bandwidth())
         .attr('rx', 3.5)
         .attr('ry', 3.5)
-        .attr('opacity', 0.92);
+        .attr('opacity', 0.92)
+        .append('title')
+        .text((d) => `${d.data.label}: ${d[1] - d[0]} actions (Daily Total: ${d.data.total})`);
     }
 
     // Invisible full-column hover overlays for seamless pointer tracking
@@ -458,6 +469,23 @@ export const WorkspaceActivityBarChart: React.FC<WorkspaceActivityBarChartProps>
               </button>
             </div>
           )}
+
+          {/* Accessible Tabular / Chart View Toggle */}
+          <button
+            type="button"
+            onClick={() => setShowDataTable(!showDataTable)}
+            aria-pressed={showDataTable}
+            aria-label={showDataTable ? 'Switch to interactive chart view' : 'Switch to accessible data table view'}
+            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors border ${
+              showDataTable
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+            }`}
+            title="Toggle accessible tabular data view (WCAG 1.3.1)"
+          >
+            <Table className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{showDataTable ? 'Show Chart' : 'Data Table'}</span>
+          </button>
         </div>
       </div>
 
@@ -514,59 +542,129 @@ export const WorkspaceActivityBarChart: React.FC<WorkspaceActivityBarChartProps>
         </div>
       </div>
 
-      {/* D3 SVG Container with Interactive Tooltip */}
-      <div ref={containerRef} className="relative w-full overflow-hidden select-none">
-        <svg
-          ref={svgRef}
-          role="img"
-          aria-label="D3 Bar chart visualizing workspace activity levels over past 7 days"
-          className="w-full h-auto overflow-visible"
-        />
+      {/* Accessible Data Table Display Mode */}
+      {showDataTable ? (
+        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/50 dark:bg-slate-950/40 animate-fade-in">
+          <table className="w-full text-xs text-left" aria-label="7-Day Workspace Activity Levels Table">
+            <caption className="text-left text-xs font-semibold text-slate-700 dark:text-slate-300 pb-2">
+              7-Day Quantitative Activity Telemetry
+            </caption>
+            <thead className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+              <tr>
+                <th scope="col" className="px-3.5 py-2.5 font-semibold">Day / Date</th>
+                <th scope="col" className="px-3.5 py-2.5 font-semibold text-indigo-600 dark:text-indigo-400">Document Updates</th>
+                <th scope="col" className="px-3.5 py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">Event Changes</th>
+                <th scope="col" className="px-3.5 py-2.5 font-semibold text-slate-900 dark:text-white">Daily Total Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800 bg-white dark:bg-slate-900">
+              {activityData.map((d) => (
+                <tr key={d.date} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                  <th scope="row" className="px-3.5 py-2.5 font-medium text-slate-900 dark:text-white font-mono whitespace-nowrap">
+                    {d.label}
+                  </th>
+                  <td className="px-3.5 py-2.5 text-indigo-600 dark:text-indigo-400 font-mono font-semibold">
+                    {d.docUpdates}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-emerald-600 dark:text-emerald-400 font-mono font-semibold">
+                    {d.eventChanges}
+                  </td>
+                  <td className="px-3.5 py-2.5 font-bold font-mono text-slate-900 dark:text-white">
+                    {d.total} actions
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot className="border-t-2 border-slate-200 dark:border-slate-700 font-semibold bg-slate-50 dark:bg-slate-800/60">
+              <tr>
+                <th scope="row" className="px-3.5 py-2.5 text-slate-900 dark:text-white">Total (7-Day Period)</th>
+                <td className="px-3.5 py-2.5 text-indigo-600 dark:text-indigo-400 font-mono">{totalDocUpdates}</td>
+                <td className="px-3.5 py-2.5 text-emerald-600 dark:text-emerald-400 font-mono">{totalEventChanges}</td>
+                <td className="px-3.5 py-2.5 text-slate-900 dark:text-white font-mono">{total7DayActivity}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      ) : (
+        /* D3 SVG Container with Interactive Tooltip */
+        <div ref={containerRef} className="relative w-full overflow-hidden select-none">
+          <svg
+            ref={svgRef}
+            role="img"
+            aria-label="D3 Bar chart visualizing workspace activity levels over past 7 days"
+            className="w-full h-auto overflow-visible"
+          />
 
-        {/* Hover Floating Tooltip */}
-        {hoveredDay && tooltipPos && (
-          <div
-            className="absolute z-20 pointer-events-none p-3 rounded-xl bg-slate-900/95 text-white dark:bg-slate-800/95 dark:text-slate-100 shadow-xl border border-slate-700/80 text-xs space-y-1.5 transition-transform backdrop-blur-xs min-w-[170px]"
-            style={{
-              left: `${Math.min(Math.max(tooltipPos.x - 85, 10), containerWidth - 190)}px`,
-              top: `${Math.max(tooltipPos.y - 120, 10)}px`,
-            }}
-          >
-            <div className="font-bold text-white border-b border-slate-700/80 pb-1 flex items-center justify-between">
-              <span>{hoveredDay.label}</span>
-              <span className="text-[10px] font-mono text-indigo-400">Past 7d</span>
+          {/* Hover Floating Tooltip */}
+          {hoveredDay && tooltipPos && (
+            <div
+              className="absolute z-20 pointer-events-none p-3 rounded-xl bg-slate-900/95 text-white dark:bg-slate-800/95 dark:text-slate-100 shadow-xl border border-slate-700/80 text-xs space-y-1.5 transition-transform backdrop-blur-xs min-w-[170px]"
+              style={{
+                left: `${Math.min(Math.max(tooltipPos.x - 85, 10), containerWidth - 190)}px`,
+                top: `${Math.max(tooltipPos.y - 120, 10)}px`,
+              }}
+            >
+              <div className="font-bold text-white border-b border-slate-700/80 pb-1 flex items-center justify-between">
+                <span>{hoveredDay.label}</span>
+                <span className="text-[10px] font-mono text-indigo-400">Past 7d</span>
+              </div>
+
+              <div className="space-y-1 pt-0.5 text-[11px]">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-1.5 text-slate-300">
+                    <span className="w-2 h-2 rounded-full bg-indigo-400" />
+                    <span>Doc Updates:</span>
+                  </span>
+                  <span className="font-mono font-bold text-indigo-300">
+                    {hoveredDay.docUpdates}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-1.5 text-slate-300">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    <span>Event Changes:</span>
+                  </span>
+                  <span className="font-mono font-bold text-emerald-300">
+                    {hoveredDay.eventChanges}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-700/60 font-semibold">
+                  <span className="text-slate-400">Total Activity:</span>
+                  <span className="font-mono text-white">
+                    {hoveredDay.total} actions
+                  </span>
+                </div>
+              </div>
             </div>
+          )}
+        </div>
+      )}
 
-            <div className="space-y-1 pt-0.5 text-[11px]">
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-1.5 text-slate-300">
-                  <span className="w-2 h-2 rounded-full bg-indigo-400" />
-                  <span>Doc Updates:</span>
-                </span>
-                <span className="font-mono font-bold text-indigo-300">
-                  {hoveredDay.docUpdates}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-1.5 text-slate-300">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span>Event Changes:</span>
-                </span>
-                <span className="font-mono font-bold text-emerald-300">
-                  {hoveredDay.eventChanges}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-700/60 font-semibold">
-                <span className="text-slate-400">Total Activity:</span>
-                <span className="font-mono text-white">
-                  {hoveredDay.total} actions
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
+      {/* Persistent Screen Reader Hidden Table for Rotor / Assistive Tech Navigation */}
+      <div className="sr-only">
+        <table aria-label="7-Day Workspace Activity Quantitative Summary">
+          <caption>Daily summary of document revisions and calendar event changes</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Document Updates</th>
+              <th scope="col">Event Changes</th>
+              <th scope="col">Total Daily Activity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {activityData.map((d) => (
+              <tr key={d.date}>
+                <th scope="row">{d.label}</th>
+                <td>{d.docUpdates} updates</td>
+                <td>{d.eventChanges} changes</td>
+                <td>{d.total} total actions</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       {/* Accessible Legend & Action Links */}
