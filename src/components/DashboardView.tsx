@@ -32,7 +32,7 @@ import {
   Unlock,
   History,
 } from 'lucide-react';
-import { DocumentItem, CalendarEvent, WorkflowRule, PlantOperationalState, SROOverrideEvent } from '../types';
+import { DocumentItem, CalendarEvent, WorkflowRule, PlantOperationalState, SROOverrideEvent, PlantStateHistoryRecord } from '../types';
 import { WorkspaceActivityBarChart } from './WorkspaceActivityBarChart';
 import { SROActivityLogView } from './SROActivityLogView';
 
@@ -47,8 +47,10 @@ interface DashboardViewProps {
   activeTab?: 'overview' | 'fission_ops';
   onSelectTab?: (tab: 'overview' | 'fission_ops') => void;
   overrideEvents?: SROOverrideEvent[];
+  plantStateHistory?: PlantStateHistoryRecord[];
   sroOverrideActive?: boolean;
   onOpenUnlockModal?: () => void;
+  onAttachQuickNote?: (eventId: string, noteText: string, referenceTag?: string) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -62,8 +64,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   activeTab,
   onSelectTab,
   overrideEvents = [],
+  plantStateHistory,
   sroOverrideActive = false,
   onOpenUnlockModal,
+  onAttachQuickNote,
 }) => {
   const [internalTab, setInternalTab] = useState<'overview' | 'fission_ops'>('overview');
   const [fissionViewSection, setFissionViewSection] = useState<'console' | 'sro_log'>('console');
@@ -340,10 +344,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {fissionViewSection === 'sro_log' ? (
             <SROActivityLogView
               overrideEvents={overrideEvents}
+              plantStateHistory={plantStateHistory}
               currentPlantState={plantState}
               sroOverrideActive={sroOverrideActive}
               onOpenUnlockModal={onOpenUnlockModal}
               onSelectView={onSelectView}
+              onAttachQuickNote={onAttachQuickNote}
               isEmbedded={true}
             />
           ) : (

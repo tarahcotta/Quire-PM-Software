@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
-import { ViewMode, FolderItem, DocumentItem, CalendarEvent, WorkflowRule, RoleDefinition, AutomationLog, TeamMember, Workspace, WorkspaceBridge, WorkspaceActivity, PlantOperationalState, SROOverrideEvent } from './types';
+import React, { useState, useEffect, useRef } from 'react';
+import { ViewMode, FolderItem, DocumentItem, CalendarEvent, WorkflowRule, RoleDefinition, AutomationLog, TeamMember, Workspace, WorkspaceBridge, WorkspaceActivity, PlantOperationalState, SROOverrideEvent, SROAlertNotification, PlantStateHistoryRecord, SROQuickNote } from './types';
 import { Octagon, Lock, Unlock, ShieldAlert, CheckCircle2, AlertTriangle, X } from 'lucide-react';
 import { CURRENT_USER, INITIAL_FOLDERS, INITIAL_DOCUMENTS, INITIAL_CALENDAR_EVENTS, INITIAL_WORKFLOWS, INITIAL_ROLES, INITIAL_LOGS, INITIAL_TEAM_MEMBERS, INITIAL_WORKSPACES, INITIAL_BRIDGES } from './mockData';
 import { Navbar } from './components/Navbar';
@@ -19,6 +19,8 @@ import { WorkspaceBridgeView } from './components/WorkspaceBridgeView';
 import { DashboardView } from './components/DashboardView';
 import { SettingsView } from './components/SettingsView';
 import { SROActivityLogView } from './components/SROActivityLogView';
+import { SROSystemAlertAnnunciator } from './components/SROSystemAlertAnnunciator';
+import { SROCertificateModal } from './components/SROCertificateModal';
 import { AICoPilotModal } from './components/AICoPilotModal';
 import { GmailView } from './components/GmailView';
 import { GoogleDriveView } from './components/GoogleDriveView';
@@ -52,8 +54,10 @@ import {
   INITIAL_ACTIVITIES,
   subscribeSROOverrides,
   logSROOverride,
+  addQuickNoteToSROOverride,
   INITIAL_SRO_OVERRIDES,
 } from './services/firebase';
+import { INITIAL_PLANT_STATE_HISTORY } from './data/plantStateHistory';
 import { computeSha256 } from './lib/cryptoUtils';
 
 export { WORKSPACE_NAME_REGEX, WORKSPACE_NAME_PATTERN, validateWorkspaceName };
@@ -101,6 +105,11 @@ export default function App() {
   const [sroJustification, setSroJustification] = useState<string>('');
   const [dashboardTab, setDashboardTab] = useState<'overview' | 'fission_ops'>('overview');
   const [sroOverrides, setSroOverrides] = useState<SROOverrideEvent[]>(INITIAL_SRO_OVERRIDES);
+  const [plantStateHistory, setPlantStateHistory] = useState<PlantStateHistoryRecord[]>(INITIAL_PLANT_STATE_HISTORY);
+  const [sroNotifications, setSroNotifications] = useState<SROAlertNotification[]>([]);
+  const [inspectingSROEvent, setInspectingSROEvent] = useState<SROOverrideEvent | null>(null);
+  const initialSyncCompleteRef = useRef<boolean>(false);
+  const knownOverrideIdsRef = useRef<Set<string>>(new Set(INITIAL_SRO_OVERRIDES.map((e) => e.id)));
 
   const handleJumpToReactorConsole = () => {
     setCurrentView('dashboard');
@@ -123,6 +132,8 @@ export default function App() {
       badgeId: effectiveBadge,
       operatorName: `${CURRENT_USER.name} (SRO)`,
       plantState,
+      previousPlantState: 'NOMINAL',
+      stateTransition: `NOMINAL ➔ ${plantState}`,
       action: 'OVERRIDE_ENGAGED',
       justification: effectiveJustification,
       sha256Hash: hash,
@@ -133,7 +144,23 @@ export default function App() {
     };
 
     setSroOverrides((prev) => [newEvent, ...prev]);
+    knownOverrideIdsRef.current.add(newEvent.id);
     logSROOverride(newEvent).catch((err) => console.warn('Could not save SRO override to Firestore:', err));
+
+    const stateRecord: PlantStateHistoryRecord = {
+      id: `psh-${Date.now()}`,
+      timestamp: nowIso,
+      fromState: 'NOMINAL',
+      toState: plantState,
+      triggerReason: `Supervisory override authorized by ${effectiveBadge}. Justification: ${effectiveJustification}`,
+      durationMinutes: 45,
+      associatedOverrideId: newEvent.id,
+      coreThermalGradientC: plantState === 'WARNING' ? 12.8 : plantState === 'PASSIVE_SCRAM' ? 18.2 : 4.5,
+      neutronFluxPercent: plantState === 'PASSIVE_SCRAM' ? 0.1 : 100.0,
+      primaryCoolantTempC: plantState === 'WARNING' ? 664 : plantState === 'PASSIVE_SCRAM' ? 580 : 652,
+      passiveSafetyTriggered: plantState === 'PASSIVE_SCRAM',
+    };
+    setPlantStateHistory((prev) => [stateRecord, ...prev]);
 
     logWorkspaceActivity({
       type: 'workflow_trigger',
@@ -158,7 +185,9 @@ export default function App() {
       timestamp: nowIso,
       badgeId: effectiveBadge,
       operatorName: `${CURRENT_USER.name} (SRO)`,
-      plantState,
+      plantState: 'NOMINAL',
+      previousPlantState: plantState,
+      stateTransition: `${plantState} ➔ NOMINAL`,
       action: 'OVERRIDE_DEACTIVATED',
       justification: `Core equilibrium verified. Safety focus lock restored by ${CURRENT_USER.name}. Nominal workspace access rules re-engaged.`,
       sha256Hash: hash,
@@ -169,7 +198,23 @@ export default function App() {
     };
 
     setSroOverrides((prev) => [deactEvent, ...prev]);
+    knownOverrideIdsRef.current.add(deactEvent.id);
     logSROOverride(deactEvent).catch(() => {});
+
+    const restoreRecord: PlantStateHistoryRecord = {
+      id: `psh-restore-${Date.now()}`,
+      timestamp: nowIso,
+      fromState: plantState,
+      toState: 'NOMINAL',
+      triggerReason: `Core equilibrium verified. Safety focus lock restored by ${CURRENT_USER.name}. Nominal workspace access rules re-engaged.`,
+      durationMinutes: 0,
+      associatedOverrideId: deactEvent.id,
+      coreThermalGradientC: 3.1,
+      neutronFluxPercent: 100.0,
+      primaryCoolantTempC: 652,
+      passiveSafetyTriggered: false,
+    };
+    setPlantStateHistory((prev) => [restoreRecord, ...prev]);
 
     logWorkspaceActivity({
       type: 'workflow_trigger',
@@ -181,6 +226,59 @@ export default function App() {
     }).catch(() => {});
   };
 
+  const handleAcknowledgeNotification = (id: string) => {
+    setSroNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, acknowledged: true } : n))
+    );
+  };
+
+  const handleAcknowledgeAllNotifications = () => {
+    setSroNotifications((prev) => prev.map((n) => ({ ...n, acknowledged: true })));
+  };
+
+  const handleSimulateRemoteOverride = async (action: 'OVERRIDE_ENGAGED' | 'OVERRIDE_DEACTIVATED') => {
+    const remoteOperators = [
+      { name: 'Elena Rostova (Senior Safety Auditor)', badge: 'SRO-4209' },
+      { name: 'Marcus Sterling (Operations Manager)', badge: 'SRO-3118' },
+      { name: 'Devon Ward (Auxiliary Shift Supervisor)', badge: 'SRO-1940' },
+    ];
+    const op = remoteOperators[Math.floor(Math.random() * remoteOperators.length)];
+    const nowIso = new Date().toISOString();
+    const targetState: PlantOperationalState = action === 'OVERRIDE_ENGAGED' ? 'WARNING' : 'NOMINAL';
+    const transitionStr = action === 'OVERRIDE_ENGAGED' ? 'NOMINAL ➔ WARNING' : 'WARNING ➔ NOMINAL';
+
+    const justification =
+      action === 'OVERRIDE_ENGAGED'
+        ? `Station Alpha remote thermal gradient alert. ${op.name} authorized temporary bypass to calibrate secondary cooling loop trim louvers.`
+        : `Thermal equilibrium confirmed in Station Alpha (652°C nominal). ${op.name} restored safety focus lock.`;
+
+    const hash = await computeSha256(
+      `SRO_REMOTE_${action}|BADGE:${op.badge}|PLANT:${targetState}|TIME:${nowIso}|JUSTIFICATION:${justification}`
+    );
+
+    const simulatedEvent: SROOverrideEvent = {
+      id: `sro-ovr-remote-${Date.now()}`,
+      timestamp: nowIso,
+      badgeId: op.badge,
+      operatorName: op.name,
+      plantState: targetState,
+      previousPlantState: action === 'OVERRIDE_ENGAGED' ? 'NOMINAL' : 'WARNING',
+      stateTransition: transitionStr,
+      action,
+      justification,
+      sha256Hash: hash,
+      workspaceName: 'Station Alpha Remote Powerhouse',
+      complianceStatus: 'AUDIT_VERIFIED',
+      workOrderRef: `WO-2026-REMOTE-${Math.floor(1000 + Math.random() * 9000)}`,
+      durationMinutes: action === 'OVERRIDE_ENGAGED' ? 45 : 0,
+    };
+
+    // Save to Firestore: will broadcast to all connected clients & trigger the real-time notification
+    logSROOverride(simulatedEvent).catch((err) => {
+      console.warn('Could not save simulated remote override to Firestore:', err);
+    });
+  };
+
   const toggleDarkMode = () => {
     setDarkMode(!darkMode);
     if (!darkMode) {
@@ -188,6 +286,46 @@ export default function App() {
     } else {
       document.documentElement.classList.remove('dark');
     }
+  };
+
+  const handleAttachQuickNote = (
+    eventId: string,
+    noteText: string,
+    referenceTag: string = 'Observation'
+  ) => {
+    if (!noteText.trim()) return;
+    const effectiveBadge = sroBadgeId.trim() || 'SRO-8842';
+    const newNote: SROQuickNote = {
+      id: `qn-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      authorName: `${CURRENT_USER.name} (SRO)`,
+      badgeId: effectiveBadge,
+      noteText: noteText.trim(),
+      referenceTag,
+    };
+
+    setSroOverrides((prev) =>
+      prev.map((ev) => {
+        if (ev.id === eventId) {
+          const updatedNotes = [...(ev.quickNotes || []), newNote];
+          addQuickNoteToSROOverride(eventId, updatedNotes).catch(() => {});
+          return {
+            ...ev,
+            quickNotes: updatedNotes,
+          };
+        }
+        return ev;
+      })
+    );
+
+    logWorkspaceActivity({
+      type: 'workflow_trigger',
+      title: `Quick Note Attached: ${eventId}`,
+      description: `Badge ${effectiveBadge} attached post-facto observation [${referenceTag}]: "${noteText.trim().slice(0, 100)}"`,
+      workspaceName: activeWorkspace.name,
+      actorName: `${CURRENT_USER.name} (${effectiveBadge})`,
+      severity: 'info',
+    }).catch(() => {});
   };
 
   // Switch workspace and ensure current view is permitted in target workspace
@@ -282,6 +420,64 @@ export default function App() {
     const unsubSro = subscribeSROOverrides((remoteOverrides) => {
       if (remoteOverrides && remoteOverrides.length > 0) {
         setSroOverrides(remoteOverrides);
+
+        // Initial snapshot on page boot
+        if (!initialSyncCompleteRef.current) {
+          remoteOverrides.forEach((ev) => knownOverrideIdsRef.current.add(ev.id));
+          initialSyncCompleteRef.current = true;
+          const latest = remoteOverrides[0];
+          if (latest) {
+            if (latest.action === 'OVERRIDE_ENGAGED') {
+              setSroOverrideActive(true);
+            } else if (latest.action === 'OVERRIDE_DEACTIVATED') {
+              setSroOverrideActive(false);
+            }
+          }
+          return;
+        }
+
+        // Live real-time stream: check for newly added events from other team members / clients
+        const newEvents = remoteOverrides.filter((ev) => !knownOverrideIdsRef.current.has(ev.id));
+
+        if (newEvents.length > 0) {
+          newEvents.forEach((ev) => {
+            knownOverrideIdsRef.current.add(ev.id);
+
+            // Synchronize platform lock state immediately across all components
+            if (ev.action === 'OVERRIDE_ENGAGED') {
+              setSroOverrideActive(true);
+              if (ev.plantState && ev.plantState !== 'NOMINAL') {
+                setPlantState(ev.plantState);
+              }
+            } else if (ev.action === 'OVERRIDE_DEACTIVATED') {
+              setSroOverrideActive(false);
+            } else if (ev.action === 'SCRAM_MANUAL_TRIP') {
+              setPlantState('PASSIVE_SCRAM');
+            }
+
+            // Create real-time notification
+            const isLocal = ev.operatorName.includes(CURRENT_USER.name);
+            const newNotif: SROAlertNotification = {
+              id: `notif-${ev.id}-${Date.now()}`,
+              event: ev,
+              receivedAt: new Date().toISOString(),
+              acknowledged: false,
+              isRemoteUser: !isLocal,
+            };
+
+            setSroNotifications((prev) => [newNotif, ...prev]);
+
+            // Add real-time log to workspace activities
+            logWorkspaceActivity({
+              type: 'workflow_trigger',
+              title: `System Alert: ${ev.action === 'OVERRIDE_ENGAGED' ? 'SRO Bypass Engaged' : 'Safety Lock Restored'}`,
+              description: `${ev.operatorName} (${ev.badgeId}) performed SRO action. Mode: ${ev.plantState}. WO: ${ev.workOrderRef || 'N/A'}`,
+              workspaceName: activeWorkspace.name,
+              actorName: ev.operatorName,
+              severity: ev.action === 'OVERRIDE_ENGAGED' ? 'warning' : 'info',
+            }).catch(() => {});
+          });
+        }
       }
     });
 
@@ -566,8 +762,10 @@ export default function App() {
               activeTab={dashboardTab}
               onSelectTab={setDashboardTab}
               overrideEvents={sroOverrides}
+              plantStateHistory={plantStateHistory}
               sroOverrideActive={sroOverrideActive}
               onOpenUnlockModal={() => setSroOverrideModalOpen(true)}
+              onAttachQuickNote={handleAttachQuickNote}
             />
           )}
 
@@ -677,11 +875,13 @@ export default function App() {
           {currentView === 'sro_log' && (
             <SROActivityLogView
               overrideEvents={sroOverrides}
+              plantStateHistory={plantStateHistory}
               currentPlantState={plantState}
               sroOverrideActive={sroOverrideActive}
               onOpenUnlockModal={() => setSroOverrideModalOpen(true)}
               onToggleOverrideActive={sroOverrideActive ? handleDeactivateSROOverride : () => setSroOverrideModalOpen(true)}
               onSelectView={setCurrentView}
+              onAttachQuickNote={handleAttachQuickNote}
               isEmbedded={false}
             />
           )}
@@ -821,6 +1021,23 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Real-time SRO System Alert Annunciator */}
+      <SROSystemAlertAnnunciator
+        notifications={sroNotifications}
+        onAcknowledge={handleAcknowledgeNotification}
+        onAcknowledgeAll={handleAcknowledgeAllNotifications}
+        onNavigateToLog={() => setCurrentView('sro_log')}
+        onInspectEvent={(event) => setInspectingSROEvent(event)}
+        onSimulateRemoteOverride={handleSimulateRemoteOverride}
+      />
+
+      {/* 10 CFR 50 QA Audit Certificate Inspection Dialog */}
+      <SROCertificateModal
+        isOpen={!!inspectingSROEvent}
+        onClose={() => setInspectingSROEvent(null)}
+        event={inspectingSROEvent}
+      />
     </div>
   );
 }

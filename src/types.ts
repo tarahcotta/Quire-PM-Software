@@ -689,12 +689,23 @@ export type SROOverrideAction =
   | 'PARAM_SAFETY_BYPASS'
   | 'SCRAM_MANUAL_TRIP';
 
+export interface SROQuickNote {
+  id: string;
+  timestamp: string;
+  authorName: string;
+  badgeId: string;
+  noteText: string;
+  referenceTag?: string; // e.g. "NRC Notice 2026-04", "Shift Turnover", "Physics Observation", "Work Order Ref"
+}
+
 export interface SROOverrideEvent {
   id: string;
   timestamp: string;
   badgeId: string;
   operatorName: string;
   plantState: PlantOperationalState;
+  previousPlantState?: PlantOperationalState;
+  stateTransition?: string;
   action: SROOverrideAction;
   justification: string;
   sha256Hash: string;
@@ -702,6 +713,30 @@ export interface SROOverrideEvent {
   complianceStatus: 'AUDIT_VERIFIED' | 'PENDING_NRC_REVIEW' | 'SUPERVISOR_SEALED';
   workOrderRef?: string;
   durationMinutes?: number;
+  quickNotes?: SROQuickNote[];
+}
+
+export interface SROAlertNotification {
+  id: string;
+  event: SROOverrideEvent;
+  receivedAt: string;
+  acknowledged: boolean;
+  isRemoteUser: boolean;
+}
+
+export interface PlantStateHistoryRecord {
+  id: string;
+  timestamp: string;
+  endTimestamp?: string;
+  fromState: PlantOperationalState;
+  toState: PlantOperationalState;
+  triggerReason: string;
+  durationMinutes: number;
+  associatedOverrideId?: string;
+  coreThermalGradientC?: number;
+  neutronFluxPercent?: number;
+  primaryCoolantTempC?: number;
+  passiveSafetyTriggered?: boolean;
 }
 
 
