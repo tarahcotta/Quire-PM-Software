@@ -171,7 +171,7 @@ export async function createDriveFile(params: {
   }
 
   // Multipart upload for metadata + text content
-  const boundary = '-------NexusPM_Drive_Boundary_' + Math.random().toString(36).substring(2);
+  const boundary = '-------Quire_Drive_Boundary_' + Math.random().toString(36).substring(2);
   const delimiter = `\r\n--${boundary}\r\n`;
   const closeDelimiter = `\r\n--${boundary}--`;
 

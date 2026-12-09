@@ -160,7 +160,7 @@ const FALLBACK_ENTERPRISE_FORMS: GoogleFormDetail[] = [
             choiceQuestion: {
               type: 'CHECKBOX',
               options: [
-                { value: 'NexusPM Automated Workflows' },
+                { value: 'Quire Automated Workflows' },
                 { value: 'Cloud SQL PostgreSQL Instance' },
                 { value: 'Google Workspace Live Sync' },
                 { value: 'RBAC Access Controls' },
@@ -231,7 +231,7 @@ const FALLBACK_SUBMISSIONS: Record<string, GoogleFormSubmission[]> = {
     {
       responseId: 'resp-101',
       createTime: '2026-11-10T14:22:00Z',
-      respondentEmail: 'sec-lead@nexuspm.corp',
+      respondentEmail: 'sec-lead@quire.corp',
       answers: {
         residency_region: {
           questionId: 'residency_region',
@@ -259,7 +259,7 @@ const FALLBACK_SUBMISSIONS: Record<string, GoogleFormSubmission[]> = {
     {
       responseId: 'resp-102',
       createTime: '2026-11-09T09:15:00Z',
-      respondentEmail: 'compliance@nexuspm.corp',
+      respondentEmail: 'compliance@quire.corp',
       answers: {
         residency_region: {
           questionId: 'residency_region',
@@ -287,7 +287,7 @@ const FALLBACK_SUBMISSIONS: Record<string, GoogleFormSubmission[]> = {
     {
       responseId: 'resp-103',
       createTime: '2026-11-08T18:40:00Z',
-      respondentEmail: 'devops@nexuspm.corp',
+      respondentEmail: 'devops@quire.corp',
       answers: {
         residency_region: {
           questionId: 'residency_region',
@@ -314,7 +314,7 @@ const FALLBACK_SUBMISSIONS: Record<string, GoogleFormSubmission[]> = {
     {
       responseId: 'resp-201',
       createTime: '2026-11-10T11:00:00Z',
-      respondentEmail: 'engineer.lead@nexuspm.corp',
+      respondentEmail: 'engineer.lead@quire.corp',
       answers: {
         velocity_rating: {
           questionId: 'velocity_rating',
@@ -324,7 +324,7 @@ const FALLBACK_SUBMISSIONS: Record<string, GoogleFormSubmission[]> = {
           questionId: 'toolchains_used',
           textAnswers: {
             answers: [
-              { value: 'NexusPM Automated Workflows' },
+              { value: 'Quire Automated Workflows' },
               { value: 'Google Workspace Live Sync' },
             ],
           },
@@ -338,7 +338,7 @@ const FALLBACK_SUBMISSIONS: Record<string, GoogleFormSubmission[]> = {
     {
       responseId: 'resp-202',
       createTime: '2026-11-07T16:30:00Z',
-      respondentEmail: 'qa.architect@nexuspm.corp',
+      respondentEmail: 'qa.architect@quire.corp',
       answers: {
         velocity_rating: {
           questionId: 'velocity_rating',

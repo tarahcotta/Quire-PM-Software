@@ -295,7 +295,7 @@ export const GoogleDriveView: React.FC<GoogleDriveViewProps> = ({ onImportDocume
     }
   };
 
-  // Import to NexusPM documents
+  // Import to Quire documents
   const handleImportToWorkspace = () => {
     if (!selectedFile || !fileContent) return;
     if (onImportDocument) {
@@ -366,7 +366,7 @@ export const GoogleDriveView: React.FC<GoogleDriveViewProps> = ({ onImportDocume
               Connect Google Drive
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Access your Google Drive files, specifications, and shared team assets directly within NexusPM.
+              Access your Google Drive files, specifications, and shared team assets directly within Quire.
             </p>
           </div>
 
@@ -757,7 +757,7 @@ export const GoogleDriveView: React.FC<GoogleDriveViewProps> = ({ onImportDocume
                         type="button"
                         onClick={handleImportToWorkspace}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold text-xs border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition-colors"
-                        title="Import markdown into NexusPM Workspace Documents"
+                        title="Import markdown into Quire Workspace Documents"
                       >
                         <Import className="w-3.5 h-3.5" />
                         <span>Import Document</span>

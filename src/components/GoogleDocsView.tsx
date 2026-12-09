@@ -66,7 +66,7 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
   const [newDocTemplate, setNewDocTemplate] = useState<'blank' | 'adr' | 'prd' | 'security_policy' | 'status_report'>('adr');
   const [isCreatingDoc, setIsCreatingDoc] = useState<boolean>(false);
 
-  // Export NexusPM Doc State
+  // Export Quire Doc State
   const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
   const [selectedNexusDocId, setSelectedNexusDocId] = useState<string>('');
 
@@ -187,9 +187,9 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
     if (newDocTemplate === 'adr') {
       initialBody = `# Architecture Decision Record: ${newDocTitle.trim()}\n\nStatus: Proposed\nDate: ${new Date().toISOString().split('T')[0]}\nDeciders: Core Engineering Team\n\n## Context and Problem Statement\nDescribe the architectural challenge, constraints, and why a decision is necessary.\n\n## Decision Drivers\n- Enterprise SLA and 99.99% availability\n- Global multi-region data residency (GDPR, SOC2)\n- Developer velocity and cost efficiency\n\n## Considered Options\n1. Option A: Native distributed microservices\n2. Option B: Event-driven cloud mesh\n\n## Decision Outcome\nChosen option: Option B, because it satisfies our low-latency residency requirements with minimal operational overhead.\n\n## Consequences\n- Positive: Zero vendor lock-in for data pipeline\n- Negative: Requires initial observability dashboard setup\n`;
     } else if (newDocTemplate === 'prd') {
-      initialBody = `# Product Requirements Document: ${newDocTitle.trim()}\n\nTarget Release: Q3\nAuthor: NexusPM Product Team\nExecutive Sponsor: VP of Engineering\n\n## 1. Executive Summary\nHigh-level product overview, goals, and business justification.\n\n## 2. User Personas & Pain Points\n- Enterprise Architect: Needs multi-cloud residency compliance\n- Project Manager: Needs cross-workspace bridge synchronization\n\n## 3. Key Requirements & Acceptance Criteria\n- [ ] Real-time bi-directional synchronization\n- [ ] Role-based access control with granular permission matrices\n- [ ] Automated SLA breach alerting\n\n## 4. Security & Compliance\nAll data transmitted must adhere to TLS 1.3 in-transit and AES-256 at-rest.\n`;
+      initialBody = `# Product Requirements Document: ${newDocTitle.trim()}\n\nTarget Release: Q3\nAuthor: Quire Product Team\nExecutive Sponsor: VP of Engineering\n\n## 1. Executive Summary\nHigh-level product overview, goals, and business justification.\n\n## 2. User Personas & Pain Points\n- Enterprise Architect: Needs multi-cloud residency compliance\n- Project Manager: Needs cross-workspace bridge synchronization\n\n## 3. Key Requirements & Acceptance Criteria\n- [ ] Real-time bi-directional synchronization\n- [ ] Role-based access control with granular permission matrices\n- [ ] Automated SLA breach alerting\n\n## 4. Security & Compliance\nAll data transmitted must adhere to TLS 1.3 in-transit and AES-256 at-rest.\n`;
     } else if (newDocTemplate === 'security_policy') {
-      initialBody = `# Enterprise Information Security Policy: ${newDocTitle.trim()}\n\nClassification: Confidential\nScope: All NexusPM Workspaces & Personnel\nReview Frequency: Annual\n\n## 1. Access Control & Identity\nAll accounts require multi-factor authentication (MFA) and least-privilege RBAC assignment.\n\n## 2. Data Classification & Residency\n- Level 1: Public\n- Level 2: Internal Business Data\n- Level 3: Restricted Customer Data (Must remain in regional compliance zones)\n\n## 3. Incident Response & Reporting\nSecurity incidents must be logged and escalated to the Security Operations Center within 15 minutes.\n`;
+      initialBody = `# Enterprise Information Security Policy: ${newDocTitle.trim()}\n\nClassification: Confidential\nScope: All Quire Workspaces & Personnel\nReview Frequency: Annual\n\n## 1. Access Control & Identity\nAll accounts require multi-factor authentication (MFA) and least-privilege RBAC assignment.\n\n## 2. Data Classification & Residency\n- Level 1: Public\n- Level 2: Internal Business Data\n- Level 3: Restricted Customer Data (Must remain in regional compliance zones)\n\n## 3. Incident Response & Reporting\nSecurity incidents must be logged and escalated to the Security Operations Center within 15 minutes.\n`;
     } else if (newDocTemplate === 'status_report') {
       initialBody = `# Executive Project Status Report: ${newDocTitle.trim()}\n\nReporting Period: Current Sprint\nOverall Health: GREEN (On Track)\nLead: Technical Project Lead\n\n## Key Milestones Completed\n- Completed Google Workspace OAuth integration\n- Multi-Region residency mapping activated\n- Zero-trust RBAC policy audit passed\n\n## Current Risks & Mitigation\n- Risk: Regional latency spike during peak backup hours\n- Mitigation: Scheduled off-peak backup windows\n\n## Upcoming Sprint Focus\n1. Finalize cross-workspace bridge mesh\n2. Conduct enterprise penetration testing\n`;
     }
@@ -218,19 +218,19 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
     });
   };
 
-  // Export NexusPM Document to Google Docs
+  // Export Quire Document to Google Docs
   const requestExportNexusDoc = () => {
     const docToExport = documents.find((d) => d.id === selectedNexusDocId);
     if (!docToExport) return;
 
     setConfirmModal({
       isOpen: true,
-      title: 'Export NexusPM Document to Google Docs',
+      title: 'Export Quire Document to Google Docs',
       description: `Export "${docToExport.title}" into a new Google Doc in your Google Drive?`,
       confirmButtonText: 'Export to Google Docs',
       onConfirm: async () => {
         try {
-          const title = `[NexusPM] ${docToExport.title}`;
+          const title = `[Quire] ${docToExport.title}`;
           const content = `# ${docToExport.title}\n\nAuthor: ${docToExport.author || 'Admin'}\nTags: ${docToExport.tags?.join(', ') || 'None'}\nLast Modified: ${docToExport.updatedAt || new Date().toISOString()}\n\n${docToExport.content || 'No content.'}`;
           const created = await createGoogleDoc(title, content);
           setExportModalOpen(false);
@@ -642,7 +642,7 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g., NexusPM Distributed Architecture ADR"
+                  placeholder="e.g., Quire Distributed Architecture ADR"
                   value={newDocTitle}
                   onChange={(e) => setNewDocTitle(e.target.value)}
                   className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -712,7 +712,7 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
         </div>
       )}
 
-      {/* Export NexusPM Document Modal */}
+      {/* Export Quire Document Modal */}
       {exportModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
@@ -734,7 +734,7 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
 
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Select NexusPM Document
+                Select Quire Document
               </label>
               <select
                 value={selectedNexusDocId}

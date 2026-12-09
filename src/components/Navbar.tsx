@@ -82,12 +82,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Layers className="w-5 h-5" />
           </div>
           <span className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-            NexusPM <span className="text-indigo-600 dark:text-indigo-400 font-normal hidden sm:inline">Enterprise</span>
+            Quire
           </span>
         </div>
 
+        <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block mx-0.5" aria-hidden="true" />
+
         {/* Workspace Dropdown Switcher */}
-        <div className="relative" ref={dropdownRef}>
+        <div className="relative flex items-center gap-1.5" ref={dropdownRef}>
+          <span className="text-[10px] uppercase font-mono font-bold text-slate-400 dark:text-slate-500 hidden lg:inline">
+            Workspace:
+          </span>
           <button
             type="button"
             onClick={() => setWorkspaceDropdownOpen(!workspaceDropdownOpen)}
@@ -96,7 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-label={`Current workspace: ${activeWorkspace.name}. Click to switch workspace.`}
             className="flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors border border-slate-200 dark:border-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 min-h-[34px]"
           >
-            <span className="truncate max-w-[100px] sm:max-w-[150px]">{activeWorkspace.name}</span>
+            <span className="truncate max-w-[120px] sm:max-w-[180px]">{activeWorkspace.name}</span>
             <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
           </button>
 

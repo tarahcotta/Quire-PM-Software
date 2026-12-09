@@ -83,9 +83,16 @@ export default function App() {
     return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
   }, []);
 
-  // App State
-  const [workspaces, setWorkspaces] = useState<Workspace[]>(INITIAL_WORKSPACES);
-  const [activeWorkspace, setActiveWorkspace] = useState<Workspace>(INITIAL_WORKSPACES[0]);
+  // App State - Quire is the software platform; workspaces represent operational facilities / engineering domains
+  const sanitizeWorkspaceName = (ws: Workspace): Workspace => {
+    if (ws.name === 'Quire Enterprise Platform' || ws.name === 'NexusPM Enterprise Platform' || ws.name === 'Quire') {
+      return { ...ws, name: 'Core Platform Engineering' };
+    }
+    return ws;
+  };
+
+  const [workspaces, setWorkspaces] = useState<Workspace[]>(() => INITIAL_WORKSPACES.map(sanitizeWorkspaceName));
+  const [activeWorkspace, setActiveWorkspace] = useState<Workspace>(() => sanitizeWorkspaceName(INITIAL_WORKSPACES[0]));
   const [bridges, setBridges] = useState<WorkspaceBridge[]>(INITIAL_BRIDGES);
   const [folders, setFolders] = useState<FolderItem[]>(INITIAL_FOLDERS);
   const [documents, setDocuments] = useState<DocumentItem[]>(INITIAL_DOCUMENTS);
@@ -395,10 +402,11 @@ export default function App() {
   useEffect(() => {
     const unsubWs = subscribeWorkspaces((remoteWs) => {
       if (remoteWs && remoteWs.length > 0) {
-        setWorkspaces(remoteWs);
+        const sanitized = remoteWs.map(sanitizeWorkspaceName);
+        setWorkspaces(sanitized);
         setActiveWorkspace((prev) => {
-          const matching = remoteWs.find((w) => w.id === prev.id);
-          return matching || prev;
+          const matching = sanitized.find((w) => w.id === prev.id);
+          return matching || sanitized[0] || prev;
         });
       }
     });
@@ -529,7 +537,7 @@ export default function App() {
       id: `doc_${Date.now()}`,
       title: 'New Workspace Specification',
       folderId: 'f_1',
-      content: `# New Specification\n\nDrafted via NexusPM Platform Architect.`,
+      content: `# New Specification\n\nDrafted via Quire Platform Architect.`,
       updatedAt: new Date().toISOString(),
       author: CURRENT_USER.name,
       tags: ['Draft'],
@@ -752,6 +760,7 @@ export default function App() {
               documents={documents}
               events={events}
               workflows={workflows}
+              activeWorkspace={activeWorkspace}
               onSelectView={setCurrentView}
               onSelectDocument={(id) => {
                 setSelectedDocId(id);

@@ -69,7 +69,7 @@ export const TeamHierarchyView: React.FC<TeamHierarchyViewProps> = ({
       name: newName,
       title: newTitle || 'Team Member',
       department: newDepartment,
-      email: newEmail || `${newName.toLowerCase().replace(/\s+/g, '.')}@nexuspm.enterprise`,
+      email: newEmail || `${newName.toLowerCase().replace(/\s+/g, '.')}@quire.enterprise`,
       avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
       managerId: selectedManagerId,
       expanded: true,
@@ -129,7 +129,7 @@ export const TeamHierarchyView: React.FC<TeamHierarchyViewProps> = ({
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', 'nexuspm_team_hierarchy.csv');
+    link.setAttribute('download', 'quire_team_hierarchy.csv');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -764,7 +764,7 @@ export const TeamHierarchyView: React.FC<TeamHierarchyViewProps> = ({
                   type="email"
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="jordan.lee@nexuspm.enterprise"
+                  placeholder="jordan.lee@quire.enterprise"
                   className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
                 />
               </div>

@@ -19,7 +19,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSelectWorkspace,
 }) => {
   const [workspaceName, setWorkspaceName] = useState(
-    activeWorkspace ? activeWorkspace.name : 'NexusPM Enterprise Platform'
+    activeWorkspace ? activeWorkspace.name : 'Core Platform Engineering'
   );
   const [region, setRegion] = useState(
     activeWorkspace ? activeWorkspace.region : 'us-east-1 (N. Virginia)'

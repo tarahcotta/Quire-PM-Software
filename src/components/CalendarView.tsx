@@ -78,7 +78,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const [newEndTime, setNewEndTime] = useState('11:00');
   const [newProvider, setNewProvider] = useState<'google' | 'outlook' | 'internal'>('google');
   const [newLocation, setNewLocation] = useState('Conference Room B');
-  const [newAttendees, setNewAttendees] = useState('team@nexuspm.enterprise');
+  const [newAttendees, setNewAttendees] = useState('team@quire.enterprise');
 
   // Explicit Confirmation Modals
   const [showGoogleCreateConfirm, setShowGoogleCreateConfirm] = useState(false);
@@ -234,7 +234,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       startTime: start,
       endTime: end,
       provider,
-      attendees: attendees.length > 0 ? attendees : ['alex.vance@nexuspm.enterprise'],
+      attendees: attendees.length > 0 ? attendees : ['alex.vance@quire.enterprise'],
       location,
       conflictWarning: hasConflict,
       color:

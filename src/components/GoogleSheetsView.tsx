@@ -323,14 +323,14 @@ export const GoogleSheetsView: React.FC<GoogleSheetsViewProps> = ({
     });
   };
 
-  // Export NexusPM Workspaces into Google Sheets
+  // Export Quire Workspaces into Google Sheets
   const requestExportWorkspaces = () => {
     if (!selectedSheetId) return;
 
     setConfirmModal({
       isOpen: true,
-      title: 'Export NexusPM Workspaces to Sheet',
-      description: `Create a new sheet tab "NexusPM_Workspaces" and export all ${workspaces.length} active workspaces?`,
+      title: 'Export Workspaces to Sheet',
+      description: `Create a new sheet tab "Workspaces" and export all ${workspaces.length} active workspaces?`,
       confirmButtonText: 'Export to Sheet',
       onConfirm: async () => {
         try {
@@ -471,7 +471,7 @@ export const GoogleSheetsView: React.FC<GoogleSheetsViewProps> = ({
             Connect to Google Sheets
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mb-6 leading-relaxed">
-            Link your Google account to read, write, and synchronize enterprise spreadsheets, project portfolios, and financial matrices with NexusPM.
+            Link your Google account to read, write, and synchronize enterprise spreadsheets, project portfolios, and financial matrices with Quire.
           </p>
           <button
             type="button"
@@ -566,7 +566,7 @@ export const GoogleSheetsView: React.FC<GoogleSheetsViewProps> = ({
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-xs space-y-2">
               <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <Layers className="w-4 h-4 text-emerald-600" />
-                Export NexusPM Data
+                Export Quire Data
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Sync active workspaces directly into a dedicated tab in the selected sheet.
@@ -824,7 +824,7 @@ export const GoogleSheetsView: React.FC<GoogleSheetsViewProps> = ({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g., NexusPM Q3 Enterprise Roadmap"
+                  placeholder="e.g., Quire Q3 Enterprise Roadmap"
                   value={newSheetTitle}
                   onChange={(e) => setNewSheetTitle(e.target.value)}
                   className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"

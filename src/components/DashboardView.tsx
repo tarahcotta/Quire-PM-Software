@@ -32,7 +32,7 @@ import {
   Unlock,
   History,
 } from 'lucide-react';
-import { DocumentItem, CalendarEvent, WorkflowRule, PlantOperationalState, SROOverrideEvent, PlantStateHistoryRecord } from '../types';
+import { DocumentItem, CalendarEvent, WorkflowRule, PlantOperationalState, SROOverrideEvent, PlantStateHistoryRecord, Workspace } from '../types';
 import { WorkspaceActivityBarChart } from './WorkspaceActivityBarChart';
 import { SROActivityLogView } from './SROActivityLogView';
 
@@ -40,6 +40,7 @@ interface DashboardViewProps {
   documents: DocumentItem[];
   events: CalendarEvent[];
   workflows: WorkflowRule[];
+  activeWorkspace?: Workspace;
   onSelectView: (view: any) => void;
   onSelectDocument?: (id: string) => void;
   plantState?: PlantOperationalState;
@@ -57,6 +58,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   documents,
   events,
   workflows,
+  activeWorkspace,
   onSelectView,
   onSelectDocument,
   plantState: externalPlantState,
@@ -189,12 +191,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Welcome Banner */}
       <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 rounded-2xl p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2">
-          <span className="inline-block px-3 py-1 bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 rounded-full text-xs font-semibold uppercase tracking-wider">
-            Enterprise Workspace
-          </span>
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">NexusPM Executive Dashboard</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-block px-3 py-1 bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 rounded-full text-xs font-semibold uppercase tracking-wider">
+              Quire Platform
+            </span>
+            {activeWorkspace && (
+              <span className="inline-block px-2.5 py-1 bg-slate-800/80 border border-slate-700/80 text-slate-300 rounded-full text-xs font-mono">
+                Workspace: {activeWorkspace.name}
+              </span>
+            )}
+          </div>
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">Executive Dashboard</h1>
           <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-            Monitor real-time workspace productivity, bi-directional calendar sync status, automation pipeline throughput, and role-based security policies.
+            Monitor real-time workspace productivity, bi-directional calendar sync status, automation pipeline throughput, and role-based security policies for {activeWorkspace?.name || 'the active workspace'}.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 shrink-0">

@@ -229,7 +229,8 @@ export const DEFAULT_WORKSPACE_TEMPLATES: WorkspaceStructureTemplate[] = [
   },
 ];
 
-const LOCAL_STORAGE_CUSTOM_TEMPLATES_KEY = 'nexuspm_custom_workspace_templates';
+const LOCAL_STORAGE_CUSTOM_TEMPLATES_KEY = 'quire_custom_workspace_templates';
+const LEGACY_STORAGE_CUSTOM_TEMPLATES_KEY = 'nexuspm_custom_workspace_templates';
 
 interface CreateWorkspaceModalProps {
   isOpen: boolean;
@@ -277,7 +278,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   // Load custom templates from localStorage
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(LOCAL_STORAGE_CUSTOM_TEMPLATES_KEY);
+      const stored = localStorage.getItem(LOCAL_STORAGE_CUSTOM_TEMPLATES_KEY) || localStorage.getItem(LEGACY_STORAGE_CUSTOM_TEMPLATES_KEY);
       if (stored) {
         const parsed: WorkspaceStructureTemplate[] = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {

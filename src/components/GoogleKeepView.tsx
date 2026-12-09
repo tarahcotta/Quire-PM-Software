@@ -122,7 +122,7 @@ const INITIAL_KEEP_NOTES: GoogleKeepNote[] = [
   },
   {
     name: 'notes/keep-arch-decisions',
-    title: 'NexusPM Multi-Workspace Architecture Principles',
+    title: 'Multi-Workspace Architecture Principles',
     body: {
       text: {
         text: '1. Stateless frontend architecture with reactive Firestore listeners.\n2. Bi-directional Google Workspace synchronization for Calendar, Docs, Sheets, Forms, and Meet.\n3. Zero persistent credentials in browser storage; tokens held solely in memory.\n4. All mutating actions require explicit user confirmation modals.',
@@ -593,7 +593,7 @@ export const GoogleKeepView: React.FC<GoogleKeepViewProps> = ({ workspaces = [] 
             <div className="space-y-1">
               <span className="font-bold">Google Keep Workspace Enterprise Notice</span>
               <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
-                The Google Keep REST API (<code className="font-mono bg-amber-100 dark:bg-amber-900/60 px-1 rounded">keep.googleapis.com</code>) is an enterprise service account API designed for Google Workspace domains with domain-wide delegation. In NexusPM, notes and checklists are seamlessly persisted to the workspace context so you can organize, color-code, and pin team runbooks without service interruptions.
+                The Google Keep REST API (<code className="font-mono bg-amber-100 dark:bg-amber-900/60 px-1 rounded">keep.googleapis.com</code>) is an enterprise service account API designed for Google Workspace domains with domain-wide delegation. In Quire, notes and checklists are seamlessly persisted to the workspace context so you can organize, color-code, and pin team runbooks without service interruptions.
               </p>
               <div className="flex items-center gap-3 pt-1">
                 <a

@@ -78,7 +78,7 @@ export async function createMeetingSpace(
     meetingCode: data.meetingCode,
     config: data.config,
     activeConference: data.activeConference,
-    topic: topic || 'NexusPM Video Conference',
+    topic: topic || 'Quire Video Conference',
     workspaceName: workspaceName || 'Enterprise Workspace',
     createdTime: new Date().toISOString(),
   };

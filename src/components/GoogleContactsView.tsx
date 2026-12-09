@@ -55,54 +55,54 @@ const PRESET_CONTACTS: GoogleContact[] = [
   {
     resourceName: 'people/c-alex-chen',
     names: [{ displayName: 'Alex Chen', givenName: 'Alex', familyName: 'Chen' }],
-    emailAddresses: [{ value: 'alex.chen@nexuspm.corp', type: 'work' }],
+    emailAddresses: [{ value: 'alex.chen@quire.corp', type: 'work' }],
     phoneNumbers: [{ value: '+1 (415) 890-1234', type: 'work' }],
-    organizations: [{ name: 'NexusPM Enterprise', title: 'VP of Cloud Infrastructure', department: 'Global Infrastructure' }],
+    organizations: [{ name: 'Quire Enterprise', title: 'VP of Cloud Infrastructure', department: 'Global Infrastructure' }],
     workspaceName: 'Global Cloud Architecture',
     starred: true,
   },
   {
     resourceName: 'people/c-elena-rostova',
     names: [{ displayName: 'Elena Rostova', givenName: 'Elena', familyName: 'Rostova' }],
-    emailAddresses: [{ value: 'elena.rostova@nexuspm.corp', type: 'work' }],
+    emailAddresses: [{ value: 'elena.rostova@quire.corp', type: 'work' }],
     phoneNumbers: [{ value: '+1 (415) 890-5678', type: 'mobile' }],
-    organizations: [{ name: 'NexusPM Enterprise', title: 'Lead Security & SOC2 Auditor', department: 'Security & Compliance' }],
+    organizations: [{ name: 'Quire Enterprise', title: 'Lead Security & SOC2 Auditor', department: 'Security & Compliance' }],
     workspaceName: 'Core Platform Engineering',
     starred: true,
   },
   {
     resourceName: 'people/c-marcus-vance',
     names: [{ displayName: 'Marcus Vance', givenName: 'Marcus', familyName: 'Vance' }],
-    emailAddresses: [{ value: 'marcus.vance@nexuspm.corp', type: 'work' }],
+    emailAddresses: [{ value: 'marcus.vance@quire.corp', type: 'work' }],
     phoneNumbers: [{ value: '+44 20 7946 0192', type: 'work' }],
-    organizations: [{ name: 'NexusPM Enterprise', title: 'Director of Global Workspaces', department: 'Executive Operations' }],
+    organizations: [{ name: 'Quire Enterprise', title: 'Director of Global Workspaces', department: 'Executive Operations' }],
     workspaceName: 'European Operations Hub',
     starred: false,
   },
   {
     resourceName: 'people/c-sarah-jenkins',
     names: [{ displayName: 'Sarah Jenkins', givenName: 'Sarah', familyName: 'Jenkins' }],
-    emailAddresses: [{ value: 'sarah.jenkins@nexuspm.corp', type: 'work' }],
+    emailAddresses: [{ value: 'sarah.jenkins@quire.corp', type: 'work' }],
     phoneNumbers: [{ value: '+1 (206) 555-0144', type: 'mobile' }],
-    organizations: [{ name: 'NexusPM Enterprise', title: 'Principal Database Architect', department: 'Platform Engineering' }],
+    organizations: [{ name: 'Quire Enterprise', title: 'Principal Database Architect', department: 'Platform Engineering' }],
     workspaceName: 'Global Cloud Architecture',
     starred: false,
   },
   {
     resourceName: 'people/c-david-kim',
     names: [{ displayName: 'David Kim', givenName: 'David', familyName: 'Kim' }],
-    emailAddresses: [{ value: 'david.kim@nexuspm.corp', type: 'work' }],
+    emailAddresses: [{ value: 'david.kim@quire.corp', type: 'work' }],
     phoneNumbers: [{ value: '+81 3 5555 0188', type: 'work' }],
-    organizations: [{ name: 'NexusPM Enterprise', title: 'Staff Systems Engineer', department: 'Platform Engineering' }],
+    organizations: [{ name: 'Quire Enterprise', title: 'Staff Systems Engineer', department: 'Platform Engineering' }],
     workspaceName: 'Core Platform Engineering',
     starred: false,
   },
   {
     resourceName: 'people/c-amara-patel',
     names: [{ displayName: 'Amara Patel', givenName: 'Amara', familyName: 'Patel' }],
-    emailAddresses: [{ value: 'amara.patel@nexuspm.corp', type: 'work' }],
+    emailAddresses: [{ value: 'amara.patel@quire.corp', type: 'work' }],
     phoneNumbers: [{ value: '+1 (650) 555-0199', type: 'work' }],
-    organizations: [{ name: 'NexusPM Enterprise', title: 'Head of Compliance & Governance', department: 'Security & Compliance' }],
+    organizations: [{ name: 'Quire Enterprise', title: 'Head of Compliance & Governance', department: 'Security & Compliance' }],
     workspaceName: 'Executive Operations',
     starred: true,
   },
@@ -161,8 +161,8 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
     setEmailToName(toName);
     setEmailCc('');
     setEmailBcc('');
-    setEmailSubject(`[NexusPM] Sync with ${toName}`);
-    setEmailBody(`Hi ${toName},\n\nReaching out regarding our upcoming milestone schedule and workspace specifications.\n\nBest regards,\nNexusPM Operations`);
+    setEmailSubject(`[Quire] Sync with ${toName}`);
+    setEmailBody(`Hi ${toName},\n\nReaching out regarding our upcoming milestone schedule and workspace specifications.\n\nBest regards,\nQuire Operations`);
     setShowCcBcc(false);
     setEmailError(null);
     setConfirmSendOpen(false);
@@ -172,13 +172,13 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
   const handleApplyEmailTemplate = (templateType: 'status' | 'review' | 'followup') => {
     if (templateType === 'status') {
       setEmailSubject(`[Status Update] Workspace Delivery & Architecture Milestones`);
-      setEmailBody(`Hi ${emailToName || 'there'},\n\nHere is a quick status summary of our current sprint deliverables:\n- Architecture specifications: In Review\n- Event pipeline synchronization: Completed\n- Compliance & RBAC matrix: Operational\n\nPlease let me know if you need any further details.\n\nBest regards,\nNexusPM Engineering`);
+      setEmailBody(`Hi ${emailToName || 'there'},\n\nHere is a quick status summary of our current sprint deliverables:\n- Architecture specifications: In Review\n- Event pipeline synchronization: Completed\n- Compliance & RBAC matrix: Operational\n\nPlease let me know if you need any further details.\n\nBest regards,\nQuire Engineering`);
     } else if (templateType === 'review') {
       setEmailSubject(`[Review Request] Technical Specification & Integration Proposal`);
-      setEmailBody(`Hi ${emailToName || 'there'},\n\nCould you please review the attached workspace specification and architecture document when you have a moment?\n\nKey areas for feedback:\n1. Cloud region latency benchmarks\n2. Service level agreement adherence\n\nThanks,\nNexusPM Team`);
+      setEmailBody(`Hi ${emailToName || 'there'},\n\nCould you please review the attached workspace specification and architecture document when you have a moment?\n\nKey areas for feedback:\n1. Cloud region latency benchmarks\n2. Service level agreement adherence\n\nThanks,\nQuire Team`);
     } else if (templateType === 'followup') {
       setEmailSubject(`[Follow-up] Action Items from Workspace Review`);
-      setEmailBody(`Hi ${emailToName || 'there'},\n\nFollowing up on our recent sync. The recorded action items have been documented in the workspace.\n\nNext check-in scheduled for tomorrow at 10:00 AM UTC.\n\nBest,\nNexusPM Platform`);
+      setEmailBody(`Hi ${emailToName || 'there'},\n\nFollowing up on our recent sync. The recorded action items have been documented in the workspace.\n\nNext check-in scheduled for tomorrow at 10:00 AM UTC.\n\nBest,\nQuire Platform`);
     }
   };
 
@@ -353,7 +353,7 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
           familyName: newFamilyName.trim(),
           email: newEmail.trim(),
           phone: newPhone.trim(),
-          company: 'NexusPM Enterprise',
+          company: 'Quire Enterprise',
           jobTitle: newJobTitle.trim() || 'Team Member',
           department: newDepartment,
         });
@@ -366,7 +366,7 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
           phoneNumbers: newPhone.trim() ? [{ value: newPhone.trim(), type: 'work' }] : [],
           organizations: [
             {
-              name: 'NexusPM Enterprise',
+              name: 'Quire Enterprise',
               title: newJobTitle.trim() || 'Team Member',
               department: newDepartment,
             },
@@ -742,7 +742,7 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
                         {selectedContact.organizations?.[0]?.title || 'Enterprise Stakeholder'}
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {selectedContact.organizations?.[0]?.name || 'NexusPM Enterprise'} •{' '}
+                        {selectedContact.organizations?.[0]?.name || 'Quire Enterprise'} •{' '}
                         {selectedContact.organizations?.[0]?.department || 'Platform Engineering'}
                       </p>
                     </div>
@@ -983,7 +983,7 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="rachel.green@nexuspm.corp"
+                  placeholder="rachel.green@quire.corp"
                   className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -1284,7 +1284,7 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
                       type="text"
                       value={emailCc}
                       onChange={(e) => setEmailCc(e.target.value)}
-                      placeholder="team@nexuspm.corp"
+                      placeholder="team@quire.corp"
                       className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
                     />
                   </div>
@@ -1297,7 +1297,7 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
                       type="text"
                       value={emailBcc}
                       onChange={(e) => setEmailBcc(e.target.value)}
-                      placeholder="audit-archive@nexuspm.corp"
+                      placeholder="audit-archive@quire.corp"
                       className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
                     />
                   </div>

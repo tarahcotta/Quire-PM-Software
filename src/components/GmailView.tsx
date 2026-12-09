@@ -376,7 +376,7 @@ export const GmailView: React.FC = () => {
               Connect Gmail Workspace
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Connect your Google Workspace account to read, draft, search, and manage project emails directly from NexusPM.
+              Connect your Google Workspace account to read, draft, search, and manage project emails directly from Quire.
             </p>
           </div>
 

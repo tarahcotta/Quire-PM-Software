@@ -199,16 +199,16 @@ export const GoogleSlidesView: React.FC<GoogleSlidesViewProps> = ({
     });
   };
 
-  // Export NexusPM Workspaces to Slide Deck
+  // Export Quire Workspaces to Slide Deck
   const requestExportWorkspaceDeck = () => {
     setConfirmModal({
       isOpen: true,
-      title: 'Export NexusPM Workspaces to Slide Deck',
+      title: 'Export Workspaces to Slide Deck',
       description: `Create a dedicated Executive Quarterly Business Review presentation covering all ${workspaces.length} active workspaces and residency zones?`,
       confirmButtonText: 'Generate Deck',
       onConfirm: async () => {
         try {
-          const title = `NexusPM Executive Architecture Deck (${new Date().toLocaleDateString()})`;
+          const title = `Quire Executive Architecture Deck (${new Date().toLocaleDateString()})`;
           const created = await createPresentationFromTemplate(title, 'qbr', workspaces);
           await loadPresentations();
           handleSelectPresentation(created.presentationId);
@@ -496,7 +496,7 @@ export const GoogleSlidesView: React.FC<GoogleSlidesViewProps> = ({
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                           <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 tracking-wider uppercase flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
-                            NexusPM Slide {currentSlideIndex + 1}
+                            Quire Slide {currentSlideIndex + 1}
                           </span>
                           <span className="text-[10px] font-mono text-slate-400">
                             {activeSlide.elementsCount} elements
@@ -658,7 +658,7 @@ export const GoogleSlidesView: React.FC<GoogleSlidesViewProps> = ({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g., NexusPM Q3 Executive Review"
+                  placeholder="e.g., Quire Q3 Executive Review"
                   value={newDeckTitle}
                   onChange={(e) => setNewDeckTitle(e.target.value)}
                   className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"

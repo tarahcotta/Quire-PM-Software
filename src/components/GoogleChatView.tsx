@@ -74,7 +74,7 @@ const FALLBACK_ENTERPRISE_MESSAGES: Record<string, GoogleChatMessage[]> = {
         displayName: 'Sarah Jenkins',
         avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
       },
-      text: 'Good morning team! We just enabled Google Chat integration across the NexusPM enterprise mesh.',
+      text: 'Good morning team! We just enabled Google Chat integration across the Quire enterprise mesh.',
       createTime: new Date(Date.now() - 3600000 * 3).toISOString(),
     },
     {
@@ -102,7 +102,7 @@ const FALLBACK_ENTERPRISE_MESSAGES: Record<string, GoogleChatMessage[]> = {
     {
       name: 'spaces/nexus-sprint-alerts/messages/1',
       sender: {
-        displayName: 'NexusPM Automation Bot',
+        displayName: 'Quire Automation Bot',
         avatarUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&auto=format&fit=crop&q=80',
       },
       text: 'Sprint #42 retrospective scheduled with Google Calendar & Google Tasks synchronization active.',
@@ -280,7 +280,7 @@ export const GoogleChatView: React.FC<GoogleChatViewProps> = ({
             const newMsg: GoogleChatMessage = {
               name: `${selectedSpaceName}/messages/${Date.now()}`,
               sender: {
-                displayName: 'You (NexusPM Lead)',
+                displayName: 'You (Quire Lead)',
               },
               text: textToSend,
               createTime: new Date().toISOString(),

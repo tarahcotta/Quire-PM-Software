@@ -261,7 +261,7 @@ export const CentralGoogleAuth: React.FC<CentralGoogleAuthProps> = ({
               <span className="text-[10px] font-mono text-indigo-600 dark:text-indigo-400">11 of 11 Connected</span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-              Your single sign-on authenticates all Google Workspace modules in NexusPM simultaneously.
+              Your single sign-on authenticates all Google Workspace modules in Quire simultaneously.
             </p>
           </div>
 

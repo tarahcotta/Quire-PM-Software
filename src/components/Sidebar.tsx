@@ -53,7 +53,8 @@ interface SidebarProps {
   sroOverrideActive?: boolean;
 }
 
-const STORAGE_KEY = 'nexuspm_sidebar_order_v2';
+const STORAGE_KEY = 'quire_sidebar_order_v2';
+const LEGACY_STORAGE_KEY = 'nexuspm_sidebar_order_v2';
 
 const DEFAULT_MENU_ITEMS: { id: ViewMode; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'dashboard', label: 'Executive Dashboard', icon: LayoutDashboard },
@@ -82,7 +83,7 @@ const DEFAULT_MENU_ITEMS: { id: ViewMode; label: string; icon: React.ComponentTy
 
 const loadSavedOrder = (): ViewMode[] => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
@@ -262,28 +263,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navContent = (
     <div className="flex flex-col h-full bg-slate-900 text-slate-300">
-      <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div
-            className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-md"
-            aria-hidden="true"
-          >
-            N
+      <div className="p-4 border-b border-slate-800 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div
+              className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-md"
+              aria-hidden="true"
+            >
+              Q
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-white tracking-wide">Quire</div>
+              <div className="text-[11px] text-slate-400">Enterprise Edition v3.4</div>
+            </div>
           </div>
-          <div>
-            <div className="text-xs font-semibold text-white tracking-wide">NexusPM Platform</div>
-            <div className="text-[11px] text-slate-400">Enterprise Edition v3.4</div>
-          </div>
+          {mobileOpen && onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              className="md:hidden p-2 text-slate-400 hover:text-white rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              aria-label="Close navigation menu"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
-        {mobileOpen && onCloseMobile && (
-          <button
-            type="button"
-            onClick={onCloseMobile}
-            className="md:hidden p-2 text-slate-400 hover:text-white rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-            aria-label="Close navigation menu"
-          >
-            <X className="w-5 h-5" />
-          </button>
+        {activeWorkspace && (
+          <div className="px-2.5 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center justify-between text-xs">
+            <span className="text-[10px] uppercase font-mono text-slate-400">Workspace</span>
+            <span className="font-semibold text-slate-200 truncate max-w-[140px] text-[11px]" title={activeWorkspace.name}>
+              {activeWorkspace.name}
+            </span>
+          </div>
         )}
       </div>
 

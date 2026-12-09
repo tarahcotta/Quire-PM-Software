@@ -853,7 +853,7 @@ export const GoogleClassroomView: React.FC<GoogleClassroomViewProps> = ({
                               {t.profile?.name?.fullName || 'Instructor'}
                             </p>
                             <p className="text-[11px] text-slate-400 truncate">
-                              {t.profile?.emailAddress || 'instructor@nexuspm.enterprise'}
+                              {t.profile?.emailAddress || 'instructor@quire.enterprise'}
                             </p>
                           </div>
                           <span className="text-[10px] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded-full font-medium">
@@ -891,7 +891,7 @@ export const GoogleClassroomView: React.FC<GoogleClassroomViewProps> = ({
                               {s.profile?.name?.fullName || 'Student Engineer'}
                             </p>
                             <p className="text-[10px] text-slate-400 truncate">
-                              {s.profile?.emailAddress || 'engineer@nexuspm.enterprise'}
+                              {s.profile?.emailAddress || 'engineer@quire.enterprise'}
                             </p>
                           </div>
                         </div>

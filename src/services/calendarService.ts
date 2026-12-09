@@ -159,7 +159,7 @@ export async function deleteGoogleEvent(calendarId: string = 'primary', eventId:
   });
 }
 
-// Transform Google Calendar API event into NexusPM CalendarEvent
+// Transform Google Calendar API event into Quire CalendarEvent
 export function mapGoogleEventToCalendarEvent(gEvent: GoogleCalendarEventItem): CalendarEvent {
   const startTime = gEvent.start.dateTime || (gEvent.start.date ? `${gEvent.start.date}T09:00:00Z` : new Date().toISOString());
   const endTime = gEvent.end.dateTime || (gEvent.end.date ? `${gEvent.end.date}T10:00:00Z` : new Date().toISOString());

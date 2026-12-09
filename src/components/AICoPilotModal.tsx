@@ -198,7 +198,7 @@ export const AICoPilotModal: React.FC<AICoPilotModalProps> = ({
         severity: 'SEV-3',
         glyph: '◯',
         title: 'Network Connection Interrupted',
-        plainLanguage: 'NexusPM could not reach the Gemini inference service. Your active prompt text is safely preserved.',
+        plainLanguage: 'Quire could not reach the Gemini inference service. Your active prompt text is safely preserved.',
         whyItHappened: 'The local internet connection timed out or packet latency exceeded 15,000ms.',
         recommendedAction: 'Verify network connectivity and click Retry, or insert a pre-audited template.',
         technicalDetails: `CODE: ERR_NET_DISCONNECT | STATUS: ${errStatus} | ONLINE: ${navigator.onLine} | RETRIES: ${currentRetry}`,
@@ -251,7 +251,7 @@ export const AICoPilotModal: React.FC<AICoPilotModalProps> = ({
         title: 'Authentication & Permissions Error',
         plainLanguage: 'The Gemini API key is either unconfigured, lacks enterprise clearance, or has expired.',
         whyItHappened: 'The workspace runtime environment requires a valid Gemini API key configured in server environment variables.',
-        recommendedAction: 'Insert a pre-audited standard template directly, or contact your NexusPM system administrator.',
+        recommendedAction: 'Insert a pre-audited standard template directly, or contact your Quire system administrator.',
         technicalDetails: `CODE: ERR_AUTH_FORBIDDEN | STATUS: ${errStatus} | SCOPE: gemini-2.5-flash | ATTEMPT: ${currentRetry}`,
         canRetry: false,
         retryAttempt: currentRetry,
@@ -358,7 +358,7 @@ export const AICoPilotModal: React.FC<AICoPilotModalProps> = ({
 
   const handleCopyDiagnostics = () => {
     if (!errorDetail) return;
-    const bundle = `=== NEXUSPM AI DIAGNOSTIC TRACE ===
+    const bundle = `=== QUIRE AI DIAGNOSTIC TRACE ===
 Error Category: ${errorDetail.category}
 Severity: ${errorDetail.severity}
 Title: ${errorDetail.title}

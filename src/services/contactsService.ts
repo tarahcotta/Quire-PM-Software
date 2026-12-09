@@ -106,7 +106,7 @@ export async function createGoogleContact(contactData: {
   if (contactData.company?.trim() || contactData.jobTitle?.trim() || contactData.department?.trim()) {
     body.organizations = [
       {
-        name: contactData.company?.trim() || 'NexusPM Enterprise',
+        name: contactData.company?.trim() || 'Quire Enterprise',
         title: contactData.jobTitle?.trim() || '',
         department: contactData.department?.trim() || '',
       },
