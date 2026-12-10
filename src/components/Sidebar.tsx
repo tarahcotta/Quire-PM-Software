@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { Dialog } from './ui/Dialog';
 import {
   LayoutDashboard,
   FolderTree,
@@ -467,15 +468,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Mobile Drawer Backdrop and Menu */}
       {mobileOpen && (
-        <div
-          className="fixed inset-0 z-50 md:hidden bg-slate-950/70 backdrop-blur-xs flex"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile Navigation Menu"
+        <Dialog
+          isOpen
+          onClose={() => onCloseMobile?.()}
+          ariaLabel="Mobile Navigation Menu"
+          closeWhenMediaMatches="(min-width: 768px)"
+          overlayClassName="fixed inset-0 z-50 md:hidden bg-slate-950/70 backdrop-blur-xs flex cursor-pointer"
+          className="w-72 max-w-[85vw] h-full shadow-2xl animate-slide-in cursor-auto"
         >
-          <div className="w-72 max-w-[85vw] h-full shadow-2xl animate-slide-in">{navContent}</div>
-          <div className="flex-1 cursor-pointer" onClick={onCloseMobile} aria-hidden="true" />
-        </div>
+          {navContent}
+        </Dialog>
       )}
     </>
   );

@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import { Dialog } from './ui/Dialog';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -2000,217 +2001,212 @@ export const SROActivityLogView: React.FC<SROActivityLogViewProps> = ({
 
       {/* Detailed Audit Certificate Modal */}
       {selectedEventForDetail && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="audit-modal-title"
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in text-slate-900 dark:text-white"
-          onClick={() => setSelectedEventForDetail(null)}
+        <Dialog
+          isOpen
+          onClose={() => setSelectedEventForDetail(null)}
+          labelledBy="audit-modal-title"
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in text-slate-900 dark:text-white"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-amber-300 dark:border-amber-700/60 w-full max-w-lg p-5 sm:p-6 space-y-4 animate-scale-in"
         >
-          <div
-            className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-amber-300 dark:border-amber-700/60 w-full max-w-lg p-5 sm:p-6 space-y-4 animate-scale-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5" />
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 id="audit-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                  10 CFR 50 QA Audit Certificate
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                  Record ID: {selectedEventForDetail.id}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedEventForDetail(null)}
+              aria-label="Close certificate dialog"
+              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-200 dark:border-slate-800 font-mono text-[11px]">
+              <div>
+                <span className="text-slate-400 uppercase text-[10px] font-sans">Operator &amp; Badge</span>
+                <div className="font-bold text-slate-900 dark:text-white mt-0.5">
+                  {selectedEventForDetail.operatorName}
                 </div>
-                <div>
-                  <h3 id="audit-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
-                    10 CFR 50 QA Audit Certificate
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                    Record ID: {selectedEventForDetail.id}
-                  </p>
+                <div className="text-amber-600 dark:text-amber-400">
+                  Badge: {selectedEventForDetail.badgeId}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedEventForDetail(null)}
-                aria-label="Close certificate dialog"
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg focus-visible:ring-2 focus-visible:ring-indigo-500"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div>
+                <span className="text-slate-400 uppercase text-[10px] font-sans">Timestamp (UTC)</span>
+                <div className="font-bold text-slate-900 dark:text-white mt-0.5">
+                  {new Date(selectedEventForDetail.timestamp).toISOString()}
+                </div>
+                <div className="text-slate-500">
+                  Duration: {selectedEventForDetail.durationMinutes ?? 'N/A'} min
+                </div>
+              </div>
+              <div>
+                <span className="text-slate-400 uppercase text-[10px] font-sans">Plant State Transition</span>
+                <div className="mt-1">{renderTransitionBadge(resolveStateTransition(selectedEventForDetail))}</div>
+              </div>
+              <div>
+                <span className="text-slate-400 uppercase text-[10px] font-sans">Action Type</span>
+                <div className="mt-1">{renderActionBadge(selectedEventForDetail.action)}</div>
+              </div>
             </div>
 
-            <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-200 dark:border-slate-800 font-mono text-[11px]">
-                <div>
-                  <span className="text-slate-400 uppercase text-[10px] font-sans">Operator &amp; Badge</span>
-                  <div className="font-bold text-slate-900 dark:text-white mt-0.5">
-                    {selectedEventForDetail.operatorName}
-                  </div>
-                  <div className="text-amber-600 dark:text-amber-400">
-                    Badge: {selectedEventForDetail.badgeId}
-                  </div>
-                </div>
-                <div>
-                  <span className="text-slate-400 uppercase text-[10px] font-sans">Timestamp (UTC)</span>
-                  <div className="font-bold text-slate-900 dark:text-white mt-0.5">
-                    {new Date(selectedEventForDetail.timestamp).toISOString()}
-                  </div>
-                  <div className="text-slate-500">
-                    Duration: {selectedEventForDetail.durationMinutes ?? 'N/A'} min
-                  </div>
-                </div>
-                <div>
-                  <span className="text-slate-400 uppercase text-[10px] font-sans">Plant State Transition</span>
-                  <div className="mt-1">{renderTransitionBadge(resolveStateTransition(selectedEventForDetail))}</div>
-                </div>
-                <div>
-                  <span className="text-slate-400 uppercase text-[10px] font-sans">Action Type</span>
-                  <div className="mt-1">{renderActionBadge(selectedEventForDetail.action)}</div>
-                </div>
+            <div>
+              <span className="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">
+                Full Technical Justification &amp; Rationale:
+              </span>
+              <div className="p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-200 dark:border-slate-700 text-xs leading-relaxed text-slate-800 dark:text-slate-200">
+                {selectedEventForDetail.justification}
               </div>
+            </div>
 
-              <div>
-                <span className="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">
-                  Full Technical Justification &amp; Rationale:
+            <div>
+              <span className="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">
+                Cryptographic Integrity Hash (SHA-256):
+              </span>
+              <div className="p-2.5 bg-black/10 dark:bg-black/40 rounded-lg font-mono text-[11px] break-all border border-slate-200 dark:border-slate-800 select-all">
+                {selectedEventForDetail.sha256Hash}
+              </div>
+            </div>
+
+            {/* Post-Facto Operator Observations & Quick Notes in Certificate */}
+            <div className="space-y-2 p-3 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-xl border border-indigo-200/70 dark:border-indigo-900/60 font-mono text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-[11px] text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5 uppercase tracking-wide">
+                  <MessageSquareText className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <span>Post-Facto Observations (Quick Notes)</span>
                 </span>
-                <div className="p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-200 dark:border-slate-700 text-xs leading-relaxed text-slate-800 dark:text-slate-200">
-                  {selectedEventForDetail.justification}
-                </div>
-              </div>
-
-              <div>
-                <span className="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">
-                  Cryptographic Integrity Hash (SHA-256):
+                <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">
+                  {(selectedEventForDetail.quickNotes || []).length} Attached
                 </span>
-                <div className="p-2.5 bg-black/10 dark:bg-black/40 rounded-lg font-mono text-[11px] break-all border border-slate-200 dark:border-slate-800 select-all">
-                  {selectedEventForDetail.sha256Hash}
-                </div>
               </div>
 
-              {/* Post-Facto Operator Observations & Quick Notes in Certificate */}
-              <div className="space-y-2 p-3 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-xl border border-indigo-200/70 dark:border-indigo-900/60 font-mono text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[11px] text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5 uppercase tracking-wide">
-                    <MessageSquareText className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                    <span>Post-Facto Observations (Quick Notes)</span>
-                  </span>
-                  <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">
-                    {(selectedEventForDetail.quickNotes || []).length} Attached
-                  </span>
-                </div>
-
-                {/* List of existing notes in Certificate */}
-                {selectedEventForDetail.quickNotes && selectedEventForDetail.quickNotes.length > 0 && (
-                  <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
-                    {selectedEventForDetail.quickNotes.map((note) => (
-                      <div
-                        key={`cert-note-${note.id}`}
-                        className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-indigo-200/80 dark:border-indigo-800 text-[11px] space-y-0.5"
-                      >
-                        <div className="flex items-center justify-between text-[10px] text-indigo-800 dark:text-indigo-300 font-bold">
-                          <span>{note.authorName} [{note.badgeId}]</span>
-                          {note.referenceTag && (
-                            <span className="px-1.5 py-0.2 bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 rounded text-[9px]">
-                              {note.referenceTag}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-slate-800 dark:text-slate-200 font-sans text-[11px]">
-                          {note.noteText}
-                        </div>
-                        <div className="text-[9px] text-slate-400">
-                          {new Date(note.timestamp).toISOString()}
-                        </div>
+              {/* List of existing notes in Certificate */}
+              {selectedEventForDetail.quickNotes && selectedEventForDetail.quickNotes.length > 0 && (
+                <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
+                  {selectedEventForDetail.quickNotes.map((note) => (
+                    <div
+                      key={`cert-note-${note.id}`}
+                      className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-indigo-200/80 dark:border-indigo-800 text-[11px] space-y-0.5"
+                    >
+                      <div className="flex items-center justify-between text-[10px] text-indigo-800 dark:text-indigo-300 font-bold">
+                        <span>{note.authorName} [{note.badgeId}]</span>
+                        {note.referenceTag && (
+                          <span className="px-1.5 py-0.2 bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 rounded text-[9px]">
+                            {note.referenceTag}
+                          </span>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                )}
+                      <div className="text-slate-800 dark:text-slate-200 font-sans text-[11px]">
+                        {note.noteText}
+                      </div>
+                      <div className="text-[9px] text-slate-400">
+                        {new Date(note.timestamp).toISOString()}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
 
-                {/* Quick note input right in modal */}
-                <div className="space-y-1.5 pt-1">
-                  <textarea
-                    rows={2}
-                    value={quickNoteDrafts[selectedEventForDetail.id] || ''}
+              {/* Quick note input right in modal */}
+              <div className="space-y-1.5 pt-1">
+                <textarea
+                  rows={2}
+                  value={quickNoteDrafts[selectedEventForDetail.id] || ''}
+                  onChange={(e) =>
+                    setQuickNoteDrafts((prev) => ({
+                      ...prev,
+                      [selectedEventForDetail.id]: e.target.value,
+                    }))
+                  }
+                  placeholder="Attach post-facto audit reference, shift turnover note, or physics observation..."
+                  className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 resize-none font-sans"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <select
+                    value={quickNoteTags[selectedEventForDetail.id] || 'Observation'}
                     onChange={(e) =>
-                      setQuickNoteDrafts((prev) => ({
+                      setQuickNoteTags((prev) => ({
                         ...prev,
                         [selectedEventForDetail.id]: e.target.value,
                       }))
                     }
-                    placeholder="Attach post-facto audit reference, shift turnover note, or physics observation..."
-                    className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 resize-none font-sans"
-                  />
-                  <div className="flex items-center justify-between gap-2">
-                    <select
-                      value={quickNoteTags[selectedEventForDetail.id] || 'Observation'}
-                      onChange={(e) =>
-                        setQuickNoteTags((prev) => ({
-                          ...prev,
-                          [selectedEventForDetail.id]: e.target.value,
-                        }))
-                      }
-                      className="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-[10px] font-mono text-slate-800 dark:text-slate-200"
-                    >
-                      <option value="Observation">Observation</option>
-                      <option value="NRC Reference">NRC Reference</option>
-                      <option value="10 CFR 50.59 Audit">10 CFR 50.59 Audit</option>
-                      <option value="Shift Turnover">Shift Turnover</option>
-                      <option value="Physics Anomaly">Physics Anomaly</option>
-                      <option value="WO Follow-up">WO Follow-up</option>
-                    </select>
+                    className="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-[10px] font-mono text-slate-800 dark:text-slate-200"
+                  >
+                    <option value="Observation">Observation</option>
+                    <option value="NRC Reference">NRC Reference</option>
+                    <option value="10 CFR 50.59 Audit">10 CFR 50.59 Audit</option>
+                    <option value="Shift Turnover">Shift Turnover</option>
+                    <option value="Physics Anomaly">Physics Anomaly</option>
+                    <option value="WO Follow-up">WO Follow-up</option>
+                  </select>
 
-                    <button
-                      type="button"
-                      onClick={(e) => handleSaveQuickNote(selectedEventForDetail.id, e)}
-                      disabled={!(quickNoteDrafts[selectedEventForDetail.id] || '').trim()}
-                      className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white font-semibold rounded text-[10.5px] font-mono flex items-center gap-1 transition-all"
-                    >
-                      <Send className="w-3 h-3" />
-                      <span>Attach Quick Note</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => handleSaveQuickNote(selectedEventForDetail.id, e)}
+                    disabled={!(quickNoteDrafts[selectedEventForDetail.id] || '').trim()}
+                    className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white font-semibold rounded text-[10.5px] font-mono flex items-center gap-1 transition-all"
+                  >
+                    <Send className="w-3 h-3" />
+                    <span>Attach Quick Note</span>
+                  </button>
                 </div>
-              </div>
-
-              <div className="p-2 bg-emerald-50 dark:bg-emerald-950/40 rounded-lg border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 flex items-center justify-between text-[11px]">
-                <div className="flex items-center gap-1.5 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>Compliance Status: {selectedEventForDetail.complianceStatus}</span>
-                </div>
-                <span className="font-mono text-[10px]">10 CFR 50 GDC 10/19</span>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={(e) =>
-                  handleCopyHash(
-                    selectedEventForDetail.id,
-                    selectedEventForDetail.sha256Hash,
-                    e
-                  )
-                }
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500"
-              >
-                {copiedHashId === selectedEventForDetail.id ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>Copied Hash</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy SHA-256</span>
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedEventForDetail(null)}
-                className="px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500"
-              >
-                Close Certificate
-              </button>
+            <div className="p-2 bg-emerald-50 dark:bg-emerald-950/40 rounded-lg border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 flex items-center justify-between text-[11px]">
+              <div className="flex items-center gap-1.5 font-semibold">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>Compliance Status: {selectedEventForDetail.complianceStatus}</span>
+              </div>
+              <span className="font-mono text-[10px]">10 CFR 50 GDC 10/19</span>
             </div>
           </div>
-        </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={(e) =>
+                handleCopyHash(
+                  selectedEventForDetail.id,
+                  selectedEventForDetail.sha256Hash,
+                  e
+                )
+              }
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              {copiedHashId === selectedEventForDetail.id ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Copied Hash</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy SHA-256</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedEventForDetail(null)}
+              className="px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              Close Certificate
+            </button>
+          </div>
+        </Dialog>
       )}
     </div>
   );

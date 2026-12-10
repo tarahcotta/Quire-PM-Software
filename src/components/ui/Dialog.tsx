@@ -119,6 +119,13 @@ export type DialogProps = DialogLabel & {
   /** Classes for the dialog panel itself. */
   className?: string;
   onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+  /**
+   * Close automatically while this media query matches. Use it for drawers
+   * that only exist on small screens (e.g. "(min-width: 768px)" with an
+   * `md:hidden` overlay), so widening the window can't leave an invisible
+   * dialog holding the rest of the page inert.
+   */
+  closeWhenMediaMatches?: string;
 };
 
 const DEFAULT_OVERLAY_CLASS =
@@ -138,6 +145,7 @@ export const Dialog: React.FC<DialogProps> = ({
   overlayClassName = DEFAULT_OVERLAY_CLASS,
   className,
   onKeyDown,
+  closeWhenMediaMatches,
 }) => {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const pointerDownOnBackdrop = useRef(false);
@@ -227,6 +235,17 @@ export const Dialog: React.FC<DialogProps> = ({
     // Only isOpen matters: callbacks live in refs, and initialFocusRef is read
     // at open time on purpose.
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !closeWhenMediaMatches) return;
+    const mql = window.matchMedia(closeWhenMediaMatches);
+    const check = () => {
+      if (mql.matches) onCloseRef.current();
+    };
+    check();
+    mql.addEventListener('change', check);
+    return () => mql.removeEventListener('change', check);
+  }, [isOpen, closeWhenMediaMatches]);
 
   if (!isOpen) return null;
 

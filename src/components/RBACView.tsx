@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Dialog } from './ui/Dialog';
 import { ShieldCheck, Check, X, Plus, Users, Lock, Key } from 'lucide-react';
 import { RoleDefinition } from '../types';
 
@@ -17,17 +18,6 @@ export const RBACView: React.FC<RBACViewProps> = ({ roles, onUpdateRoles }) => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newRoleName, setNewRoleName] = useState('');
   const [newRoleDesc, setNewRoleDesc] = useState('');
-
-  // ESC key listener for modal
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showCreateModal) {
-        setShowCreateModal(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showCreateModal]);
 
   const activeRole = roles.find((r) => r.id === selectedRoleId) || roles[0];
 
@@ -201,68 +191,68 @@ export const RBACView: React.FC<RBACViewProps> = ({ roles, onUpdateRoles }) => {
 
       {/* Create Custom Role Modal */}
       {showCreateModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-role-dialog-title"
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+        <Dialog
+          isOpen
+          onClose={() => setShowCreateModal(false)}
+          labelledBy="create-role-dialog-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 my-8"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 my-8">
-            <div className="flex items-center justify-between">
-              <h2 id="create-role-dialog-title" className="text-base font-bold text-slate-900 dark:text-white">Create Custom Workspace Role</h2>
+          <div className="flex items-center justify-between">
+            <h2 id="create-role-dialog-title" className="text-base font-bold text-slate-900 dark:text-white">Create Custom Workspace Role</h2>
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(false)}
+              aria-label="Close dialog"
+              className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <form onSubmit={handleCreateRole} className="space-y-4">
+            <div>
+              <label htmlFor="custom-role-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Role Name</label>
+              <input
+                id="custom-role-name"
+                type="text"
+                required
+                value={newRoleName}
+                onChange={(e) => setNewRoleName(e.target.value)}
+                placeholder="e.g. Compliance Auditor"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="custom-role-desc" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Description</label>
+              <textarea
+                id="custom-role-desc"
+                rows={3}
+                value={newRoleDesc}
+                onChange={(e) => setNewRoleDesc(e.target.value)}
+                placeholder="Specify responsibilities and operational boundaries..."
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                aria-label="Close dialog"
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                <X className="w-5 h-5" />
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                Create Role
               </button>
             </div>
-            <form onSubmit={handleCreateRole} className="space-y-4">
-              <div>
-                <label htmlFor="custom-role-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Role Name</label>
-                <input
-                  id="custom-role-name"
-                  type="text"
-                  required
-                  value={newRoleName}
-                  onChange={(e) => setNewRoleName(e.target.value)}
-                  placeholder="e.g. Compliance Auditor"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="custom-role-desc" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Description</label>
-                <textarea
-                  id="custom-role-desc"
-                  rows={3}
-                  value={newRoleDesc}
-                  onChange={(e) => setNewRoleDesc(e.target.value)}
-                  placeholder="Specify responsibilities and operational boundaries..."
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
-                >
-                  Create Role
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Dialog>
       )}
     </div>
   );

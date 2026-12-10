@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { Dialog } from './ui/Dialog';
 import {
   Folder,
   FolderOpen,
@@ -138,22 +139,18 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [copiedHashId, setCopiedHashId] = useState<string | null>(null);
   const [tamperedVersionIds, setTamperedVersionIds] = useState<Record<string, boolean>>({});
 
-  // Keyboard Escape Handler for Modal & Drawer Dismissal (WCAG 2.1.2 / K-06)
+  // Escape closes the version history panel. Modals and the mobile folder
+  // drawer handle their own Escape via <Dialog> (which marks the event as
+  // handled), so this only runs when no dialog is open.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (showVerificationModal) {
-          setShowVerificationModal(false);
-        } else if (showAddParamModal) {
-          setShowAddParamModal(false);
-        } else if (showHistoryPanel) {
-          setShowHistoryPanel(false);
-        }
+      if (e.key === 'Escape' && !e.defaultPrevented && showHistoryPanel) {
+        setShowHistoryPanel(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showVerificationModal, showAddParamModal, showHistoryPanel]);
+  }, [showHistoryPanel]);
 
   const activeDoc = documents.find((d) => d.id === selectedDocId) || documents[0];
 
@@ -1040,17 +1037,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
       {/* Mobile Drawer Backdrop for Folder Tree */}
       {mobileTreeOpen && (
-        <div
-          className="fixed inset-0 z-40 md:hidden bg-slate-900/60 backdrop-blur-xs flex"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Workspace document folder navigation"
+        <Dialog
+          isOpen
+          onClose={() => setMobileTreeOpen(false)}
+          ariaLabel="Workspace document folder navigation"
+          closeWhenMediaMatches="(min-width: 768px)"
+          overlayClassName="fixed inset-0 z-40 md:hidden bg-slate-900/60 backdrop-blur-xs flex"
+          className="w-80 max-w-[85vw] h-full shadow-2xl"
         >
-          <div className="w-80 max-w-[85vw] h-full shadow-2xl">
-            {treeContent}
-          </div>
-          <div className="flex-1" onClick={() => setMobileTreeOpen(false)} aria-hidden="true" />
-        </div>
+          {treeContent}
+        </Dialog>
       )}
 
       {/* Right Pane: Document Editor & Viewer or Document Cards Gallery */}
@@ -2750,292 +2746,292 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
       {/* NUREG-0711 Verification Lifecycle Sign-Off Modal */}
       {showVerificationModal && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in text-slate-900 dark:text-white"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="verification-gate-modal-title"
+        <Dialog
+          isOpen
+          onClose={() => setShowVerificationModal(false)}
+          labelledBy="verification-gate-modal-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in text-slate-900 dark:text-white"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-5 sm:p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-5 sm:p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 id="verification-gate-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
-                    NUREG-0711 Verification Lifecycle Sign-Off
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Formal engineering gate transition &amp; regulatory audit record.
-                  </p>
-                </div>
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0">
+                <ShieldCheck className="w-4 h-4" />
               </div>
-              <button
-                type="button"
-                onClick={() => setShowVerificationModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-slate-400 font-mono">Specification Under Review</span>
-                <div className="font-bold text-slate-900 dark:text-white truncate">{activeDoc.title}</div>
-                {activeDoc.verifiedBy && (
-                  <div className="text-[11px] text-slate-500 font-mono pt-1">
-                    Current Gate: {activeDoc.verificationStatus || 'DRAFT'} · Signed by {activeDoc.verifiedBy}
-                  </div>
-                )}
-              </div>
-
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Advance to Target Verification Gate:
-                </label>
-                <div className="grid grid-cols-1 gap-1.5">
-                  {[
-                    { id: 'DRAFT', title: '1. DRAFT', desc: 'Internal working draft. Uncontrolled engineering notes.' },
-                    { id: 'PEER_REVIEW', title: '2. PEER REVIEW', desc: 'Cross-functional engineering review & thermal/neutronic critique.' },
-                    { id: 'INDEPENDENT_VERIFICATION', title: '3. INDEPENDENT VERIFICATION', desc: 'Formal verification by independent lead systems engineer.' },
-                    { id: 'NRC_AUDIT_READY', title: '4. NRC AUDIT READY', desc: 'Package docketed for NRC formal safety evaluation review.' },
-                    { id: 'ITAAC_CLOSED', title: '5. ITAAC CLOSED', desc: 'Inspections, Tests, Analyses & Acceptance Criteria closed and sealed.' },
-                  ].map((gate) => (
-                    <button
-                      key={gate.id}
-                      type="button"
-                      onClick={() => setSelectedNewGate(gate.id as VerificationGateStatus)}
-                      className={`p-2 rounded-xl border text-left transition-all ${
-                        selectedNewGate === gate.id
-                          ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/50 dark:border-indigo-500 ring-2 ring-indigo-500/20'
-                          : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-850'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-900 dark:text-white text-xs">{gate.title}</span>
-                        {selectedNewGate === gate.id && <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />}
-                      </div>
-                      <p className="text-[10.5px] text-slate-500 dark:text-slate-400">{gate.desc}</p>
-                    </button>
-                  ))}
-                </div>
+                <h3 id="verification-gate-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                  NUREG-0711 Verification Lifecycle Sign-Off
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Formal engineering gate transition &amp; regulatory audit record.
+                </p>
               </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowVerificationModal(false)}
+              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
 
-              {/* Out of bounds safety warning in verification modal */}
-              {outOfBoundsParams.length > 0 && (
-                <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded-xl text-xs text-rose-900 dark:text-rose-200 space-y-1 animate-fade-in">
-                  <div className="flex items-center gap-1.5 font-bold">
-                    <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                    <span>Safety Envelope Non-Conformance Detected</span>
-                  </div>
-                  <p className="text-[11px] leading-relaxed">
-                    {outOfBoundsParams.length} parameter(s) currently exceed allowable limits ({outOfBoundsParams.map(p => `${p.name}: ${p.value} ${p.unit}`).join(', ')}). Advancing to NRC Ready or ITAAC Closed requires an explicit engineering justification or deviation record in the notes below.
-                  </p>
+          <div className="space-y-3 text-xs">
+            <div className="p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+              <span className="text-[10px] uppercase font-bold text-slate-400 font-mono">Specification Under Review</span>
+              <div className="font-bold text-slate-900 dark:text-white truncate">{activeDoc.title}</div>
+              {activeDoc.verifiedBy && (
+                <div className="text-[11px] text-slate-500 font-mono pt-1">
+                  Current Gate: {activeDoc.verificationStatus || 'DRAFT'} · Signed by {activeDoc.verifiedBy}
                 </div>
               )}
+            </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Verification Comments &amp; Technical Justification:
-                </label>
-                <textarea
-                  value={verificationNotes}
-                  onChange={(e) => setVerificationNotes(e.target.value)}
-                  placeholder="e.g. Verified thermal margins > 250% above critical heat flux limits under NUREG-0711 baseline..."
-                  rows={2}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Advance to Target Verification Gate:
+              </label>
+              <div className="grid grid-cols-1 gap-1.5">
+                {[
+                  { id: 'DRAFT', title: '1. DRAFT', desc: 'Internal working draft. Uncontrolled engineering notes.' },
+                  { id: 'PEER_REVIEW', title: '2. PEER REVIEW', desc: 'Cross-functional engineering review & thermal/neutronic critique.' },
+                  { id: 'INDEPENDENT_VERIFICATION', title: '3. INDEPENDENT VERIFICATION', desc: 'Formal verification by independent lead systems engineer.' },
+                  { id: 'NRC_AUDIT_READY', title: '4. NRC AUDIT READY', desc: 'Package docketed for NRC formal safety evaluation review.' },
+                  { id: 'ITAAC_CLOSED', title: '5. ITAAC CLOSED', desc: 'Inspections, Tests, Analyses & Acceptance Criteria closed and sealed.' },
+                ].map((gate) => (
+                  <button
+                    key={gate.id}
+                    type="button"
+                    onClick={() => setSelectedNewGate(gate.id as VerificationGateStatus)}
+                    className={`p-2 rounded-xl border text-left transition-all ${
+                      selectedNewGate === gate.id
+                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/50 dark:border-indigo-500 ring-2 ring-indigo-500/20'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-850'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-900 dark:text-white text-xs">{gate.title}</span>
+                      {selectedNewGate === gate.id && <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />}
+                    </div>
+                    <p className="text-[10.5px] text-slate-500 dark:text-slate-400">{gate.desc}</p>
+                  </button>
+                ))}
               </div>
+            </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
-                <span className="text-[11px] text-slate-400 font-mono">Signer: Alex Vance</span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowVerificationModal(false)}
-                    className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCommitVerification}
-                    className="px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm flex items-center gap-1.5"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Commit Gate Sign-Off</span>
-                  </button>
+            {/* Out of bounds safety warning in verification modal */}
+            {outOfBoundsParams.length > 0 && (
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded-xl text-xs text-rose-900 dark:text-rose-200 space-y-1 animate-fade-in">
+                <div className="flex items-center gap-1.5 font-bold">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <span>Safety Envelope Non-Conformance Detected</span>
                 </div>
+                <p className="text-[11px] leading-relaxed">
+                  {outOfBoundsParams.length} parameter(s) currently exceed allowable limits ({outOfBoundsParams.map(p => `${p.name}: ${p.value} ${p.unit}`).join(', ')}). Advancing to NRC Ready or ITAAC Closed requires an explicit engineering justification or deviation record in the notes below.
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Verification Comments &amp; Technical Justification:
+              </label>
+              <textarea
+                value={verificationNotes}
+                onChange={(e) => setVerificationNotes(e.target.value)}
+                placeholder="e.g. Verified thermal margins > 250% above critical heat flux limits under NUREG-0711 baseline..."
+                rows={2}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+              <span className="text-[11px] text-slate-400 font-mono">Signer: Alex Vance</span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowVerificationModal(false)}
+                  className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCommitVerification}
+                  className="px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm flex items-center gap-1.5"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Commit Gate Sign-Off</span>
+                </button>
               </div>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Add Nuclear Engineering Parameter Block Modal */}
       {showAddParamModal && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in text-slate-900 dark:text-white"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="add-param-modal-title"
+        <Dialog
+          isOpen
+          onClose={() => setShowAddParamModal(false)}
+          labelledBy="add-param-modal-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in text-slate-900 dark:text-white"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-5 sm:p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-5 sm:p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0">
-                  <Gauge className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 id="add-param-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
-                    Add Design Basis Engineering Parameter Block
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Bind formal technical limits and NUREG-0800 acceptance criteria.
-                  </p>
-                </div>
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0">
+                <Gauge className="w-4 h-4" />
               </div>
-              <button
-                type="button"
-                onClick={() => setShowAddParamModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div>
+                <h3 id="add-param-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                  Add Design Basis Engineering Parameter Block
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Bind formal technical limits and NUREG-0800 acceptance criteria.
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowAddParamModal(false)}
+              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
 
-            <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Parameter Name
-                  </label>
-                  <input
-                    type="text"
-                    value={newParamForm.name || ''}
-                    onChange={(e) => setNewParamForm({ ...newParamForm, name: e.target.value })}
-                    placeholder="e.g., Core Cladding Peak Temperature"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Mathematical Symbol
-                  </label>
-                  <input
-                    type="text"
-                    value={newParamForm.symbol || ''}
-                    onChange={(e) => setNewParamForm({ ...newParamForm, symbol: e.target.value })}
-                    placeholder="e.g., T_clad_max"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
-                  />
-                </div>
+          <div className="space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Parameter Name
+                </label>
+                <input
+                  type="text"
+                  value={newParamForm.name || ''}
+                  onChange={(e) => setNewParamForm({ ...newParamForm, name: e.target.value })}
+                  placeholder="e.g., Core Cladding Peak Temperature"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs"
+                />
               </div>
-
-              <div className="grid grid-cols-4 gap-2">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Value
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={newParamForm.value ?? ''}
-                    onChange={(e) => setNewParamForm({ ...newParamForm, value: Number(e.target.value) })}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Unit
-                  </label>
-                  <input
-                    type="text"
-                    value={newParamForm.unit || ''}
-                    onChange={(e) => setNewParamForm({ ...newParamForm, unit: e.target.value })}
-                    placeholder="°C, kPa, $"
-                    className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Min Allowed
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={newParamForm.minAllowed ?? ''}
-                    onChange={(e) => setNewParamForm({ ...newParamForm, minAllowed: Number(e.target.value) })}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Max Allowed
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={newParamForm.maxAllowed ?? ''}
-                    onChange={(e) => setNewParamForm({ ...newParamForm, maxAllowed: Number(e.target.value) })}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Regulatory Basis
-                  </label>
-                  <input
-                    type="text"
-                    value={newParamForm.regulatoryBasis || ''}
-                    onChange={(e) => setNewParamForm({ ...newParamForm, regulatoryBasis: e.target.value })}
-                    placeholder="10 CFR 50 GDC 10 / NUREG-0800 §4.2"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Calculation Engine
-                  </label>
-                  <select
-                    value={newParamForm.calculationEngine || 'RELAP5-3D'}
-                    onChange={(e) => setNewParamForm({ ...newParamForm, calculationEngine: e.target.value as any })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs"
-                  >
-                    <option value="RELAP5-3D">RELAP5-3D</option>
-                    <option value="SAS4A/SASSYS-1">SAS4A/SASSYS-1</option>
-                    <option value="MCNP6">MCNP6</option>
-                    <option value="OpenMC">OpenMC</option>
-                    <option value="Ansys Fluent">Ansys Fluent</option>
-                  </select>
-                </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Mathematical Symbol
+                </label>
+                <input
+                  type="text"
+                  value={newParamForm.symbol || ''}
+                  onChange={(e) => setNewParamForm({ ...newParamForm, symbol: e.target.value })}
+                  placeholder="e.g., T_clad_max"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
+                />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setShowAddParamModal(false)}
-                className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleAddParameter}
-                disabled={!newParamForm.name || !newParamForm.symbol}
-                className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-sm"
-              >
-                Commit Parameter Block
-              </button>
+            <div className="grid grid-cols-4 gap-2">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Value
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={newParamForm.value ?? ''}
+                  onChange={(e) => setNewParamForm({ ...newParamForm, value: Number(e.target.value) })}
+                  className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Unit
+                </label>
+                <input
+                  type="text"
+                  value={newParamForm.unit || ''}
+                  onChange={(e) => setNewParamForm({ ...newParamForm, unit: e.target.value })}
+                  placeholder="°C, kPa, $"
+                  className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Min Allowed
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={newParamForm.minAllowed ?? ''}
+                  onChange={(e) => setNewParamForm({ ...newParamForm, minAllowed: Number(e.target.value) })}
+                  className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Max Allowed
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={newParamForm.maxAllowed ?? ''}
+                  onChange={(e) => setNewParamForm({ ...newParamForm, maxAllowed: Number(e.target.value) })}
+                  className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Regulatory Basis
+                </label>
+                <input
+                  type="text"
+                  value={newParamForm.regulatoryBasis || ''}
+                  onChange={(e) => setNewParamForm({ ...newParamForm, regulatoryBasis: e.target.value })}
+                  placeholder="10 CFR 50 GDC 10 / NUREG-0800 §4.2"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Calculation Engine
+                </label>
+                <select
+                  value={newParamForm.calculationEngine || 'RELAP5-3D'}
+                  onChange={(e) => setNewParamForm({ ...newParamForm, calculationEngine: e.target.value as any })}
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs"
+                >
+                  <option value="RELAP5-3D">RELAP5-3D</option>
+                  <option value="SAS4A/SASSYS-1">SAS4A/SASSYS-1</option>
+                  <option value="MCNP6">MCNP6</option>
+                  <option value="OpenMC">OpenMC</option>
+                  <option value="Ansys Fluent">Ansys Fluent</option>
+                </select>
+              </div>
             </div>
           </div>
-        </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setShowAddParamModal(false)}
+              className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleAddParameter}
+              disabled={!newParamForm.name || !newParamForm.symbol}
+              className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-sm"
+            >
+              Commit Parameter Block
+            </button>
+          </div>
+        </Dialog>
       )}
     </div>
   );

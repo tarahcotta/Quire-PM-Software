@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Dialog } from './ui/Dialog';
 import {
   Video,
   Plus,
@@ -768,214 +769,220 @@ export const GoogleMeetView: React.FC<GoogleMeetViewProps> = ({ workspaces = [] 
 
       {/* CREATE MEETING SPACE MODAL */}
       {createModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          isOpen
+          onClose={() => setCreateModalOpen(false)}
+          labelledBy="meet-create-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center text-white shrink-0">
-                  <Video className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Create Google Meet Space
-                </h3>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center text-white shrink-0">
+                <Video className="w-4 h-4" />
               </div>
+              <h3 id="meet-create-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Create Google Meet Space
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCreateModalOpen(false)}
+              className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handleInitiateCreate} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Conference Topic / Purpose <span className="text-teal-600">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={newTopic}
+                onChange={(e) => setNewTopic(e.target.value)}
+                placeholder="e.g. Q4 Cloud Security & Multi-Region Review"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Security Access Policy (Google Meet Settings)
+              </label>
+              <select
+                value={newAccessType}
+                onChange={(e: any) => setNewAccessType(e.target.value)}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
+                <option value="OPEN">OPEN (Anyone with meeting code/link can join)</option>
+                <option value="TRUSTED">TRUSTED (Only Google Workspace organization members)</option>
+                <option value="RESTRICTED">RESTRICTED (Explicitly invited stakeholders only)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Associated Workspace
+              </label>
+              <select
+                value={newWorkspaceName}
+                onChange={(e) => setNewWorkspaceName(e.target.value)}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
+                <option value="Global Cloud Architecture">Global Cloud Architecture</option>
+                <option value="Core Platform Engineering">Core Platform Engineering</option>
+                <option value="Platform Release Engineering">Platform Release Engineering</option>
+                <option value="Executive Operations">Executive Operations</option>
+                {workspaces.map((w) => (
+                  <option key={w.id} value={w.name}>
+                    {w.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setCreateModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg"
+                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
               >
-                <X className="w-5 h-5" />
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-sm"
+              >
+                Proceed to Review
               </button>
             </div>
-
-            <form onSubmit={handleInitiateCreate} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Conference Topic / Purpose <span className="text-teal-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newTopic}
-                  onChange={(e) => setNewTopic(e.target.value)}
-                  placeholder="e.g. Q4 Cloud Security & Multi-Region Review"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Security Access Policy (Google Meet Settings)
-                </label>
-                <select
-                  value={newAccessType}
-                  onChange={(e: any) => setNewAccessType(e.target.value)}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                >
-                  <option value="OPEN">OPEN (Anyone with meeting code/link can join)</option>
-                  <option value="TRUSTED">TRUSTED (Only Google Workspace organization members)</option>
-                  <option value="RESTRICTED">RESTRICTED (Explicitly invited stakeholders only)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Associated Workspace
-                </label>
-                <select
-                  value={newWorkspaceName}
-                  onChange={(e) => setNewWorkspaceName(e.target.value)}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                >
-                  <option value="Global Cloud Architecture">Global Cloud Architecture</option>
-                  <option value="Core Platform Engineering">Core Platform Engineering</option>
-                  <option value="Platform Release Engineering">Platform Release Engineering</option>
-                  <option value="Executive Operations">Executive Operations</option>
-                  {workspaces.map((w) => (
-                    <option key={w.id} value={w.name}>
-                      {w.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setCreateModalOpen(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-sm"
-                >
-                  Proceed to Review
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Dialog>
       )}
 
       {/* CONFIRM CREATE SPACE MODAL (MANDATORY USER CONFIRMATION) */}
       {confirmCreateOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          isOpen
+          onClose={() => setConfirmCreateOpen(false)}
+          labelledBy="meet-confirm-create-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-teal-100 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Confirm Meeting Space Creation
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Explicit approval required for Google Meet space provisioning.
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-teal-100 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
             </div>
-
-            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  Conference Topic:
-                </span>
-                <span className="font-bold text-slate-900 dark:text-white">{newTopic}</span>
-              </div>
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  Access Policy:
-                </span>
-                <span className="text-teal-700 dark:text-teal-300 font-medium">
-                  {newAccessType} • Linked to {newWorkspaceName}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmCreateOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isCreating}
-                onClick={handleExecuteCreate}
-                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-sm"
-              >
-                {isCreating ? 'Provisioning Room...' : 'Confirm & Create Room'}
-              </button>
+            <div>
+              <h3 id="meet-confirm-create-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Confirm Meeting Space Creation
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Explicit approval required for Google Meet space provisioning.
+              </p>
             </div>
           </div>
-        </div>
+
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                Conference Topic:
+              </span>
+              <span className="font-bold text-slate-900 dark:text-white">{newTopic}</span>
+            </div>
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                Access Policy:
+              </span>
+              <span className="text-teal-700 dark:text-teal-300 font-medium">
+                {newAccessType} • Linked to {newWorkspaceName}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmCreateOpen(false)}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isCreating}
+              onClick={handleExecuteCreate}
+              className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-sm"
+            >
+              {isCreating ? 'Provisioning Room...' : 'Confirm & Create Room'}
+            </button>
+          </div>
+        </Dialog>
       )}
 
       {/* CONFIRM END ACTIVE CALL MODAL (MANDATORY USER CONFIRMATION) */}
       {confirmEndCallOpen && spaceToEnd && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          isOpen
+          onClose={() => {
+            setConfirmEndCallOpen(false);
+            setSpaceToEnd(null);
+          }}
+          labelledBy="meet-confirm-end-call-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 flex items-center justify-center shrink-0">
-                <PhoneOff className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Confirm Ending Active Conference
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Are you sure you want to terminate this live call for all participants?
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <PhoneOff className="w-5 h-5" />
             </div>
-
-            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
-              <span className="font-bold text-slate-900 dark:text-white block">
-                {spaceToEnd.topic}
-              </span>
-              <p className="text-slate-600 dark:text-slate-400 text-[11px]">
-                Calling <code className="font-mono">endActiveConference</code> will disconnect all connected attendees from meeting code {spaceToEnd.meetingCode}.
+            <div>
+              <h3 id="meet-confirm-end-call-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Confirm Ending Active Conference
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Are you sure you want to terminate this live call for all participants?
               </p>
             </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmEndCallOpen(false);
-                  setSpaceToEnd(null);
-                }}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isEndingCall}
-                onClick={handleExecuteEndCall}
-                className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-sm"
-              >
-                {isEndingCall ? 'Ending Call...' : 'Confirm & Terminate Call'}
-              </button>
-            </div>
           </div>
-        </div>
+
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+            <span className="font-bold text-slate-900 dark:text-white block">
+              {spaceToEnd.topic}
+            </span>
+            <p className="text-slate-600 dark:text-slate-400 text-[11px]">
+              Calling <code className="font-mono">endActiveConference</code> will disconnect all connected attendees from meeting code {spaceToEnd.meetingCode}.
+            </p>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmEndCallOpen(false);
+                setSpaceToEnd(null);
+              }}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isEndingCall}
+              onClick={handleExecuteEndCall}
+              className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-sm"
+            >
+              {isEndingCall ? 'Ending Call...' : 'Confirm & Terminate Call'}
+            </button>
+          </div>
+        </Dialog>
       )}
     </div>
   );

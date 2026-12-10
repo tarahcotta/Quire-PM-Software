@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Dialog } from './ui/Dialog';
 import {
   StickyNote,
   Plus,
@@ -800,360 +801,366 @@ export const GoogleKeepView: React.FC<GoogleKeepViewProps> = ({ workspaces = [] 
 
       {/* CREATE NOTE MODAL */}
       {createModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          isOpen
+          onClose={() => setCreateModalOpen(false)}
+          labelledBy="keep-create-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-600 flex items-center justify-center text-white shrink-0">
-                  <StickyNote className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Create Google Keep Note
-                </h3>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-amber-600 flex items-center justify-center text-white shrink-0">
+                <StickyNote className="w-4 h-4" />
               </div>
+              <h3 id="keep-create-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Create Google Keep Note
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCreateModalOpen(false)}
+              className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handleInitiateCreate} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Note Title <span className="text-amber-600">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="e.g. Q4 Cloud Security Runbook"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+
+            {/* Mode Toggle: Text Note vs Checklist */}
+            <div className="flex items-center gap-4">
               <button
                 type="button"
-                onClick={() => setCreateModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg"
+                onClick={() => setIsListMode(false)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all flex items-center gap-1.5 ${
+                  !isListMode
+                    ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 text-amber-700 dark:text-amber-300'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                }`}
               >
-                <X className="w-5 h-5" />
+                <StickyNote className="w-3.5 h-3.5" />
+                Text Note
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsListMode(true)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all flex items-center gap-1.5 ${
+                  isListMode
+                    ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 text-amber-700 dark:text-amber-300'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                <CheckSquare className="w-3.5 h-3.5" />
+                Interactive Checklist
               </button>
             </div>
 
-            <form onSubmit={handleInitiateCreate} className="space-y-4">
+            {/* Text note content */}
+            {!isListMode ? (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Note Title <span className="text-amber-600">*</span>
+                  Note Content
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g. Q4 Cloud Security Runbook"
+                <textarea
+                  rows={4}
+                  value={newTextContent}
+                  onChange={(e) => setNewTextContent(e.target.value)}
+                  placeholder="Write key architectural decisions, guidelines, or meeting notes..."
                   className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
-
-              {/* Mode Toggle: Text Note vs Checklist */}
-              <div className="flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => setIsListMode(false)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all flex items-center gap-1.5 ${
-                    !isListMode
-                      ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 text-amber-700 dark:text-amber-300'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  <StickyNote className="w-3.5 h-3.5" />
-                  Text Note
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsListMode(true)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all flex items-center gap-1.5 ${
-                    isListMode
-                      ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 text-amber-700 dark:text-amber-300'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  <CheckSquare className="w-3.5 h-3.5" />
-                  Interactive Checklist
-                </button>
-              </div>
-
-              {/* Text note content */}
-              {!isListMode ? (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Note Content
+            ) : (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Checklist Items
                   </label>
-                  <textarea
-                    rows={4}
-                    value={newTextContent}
-                    onChange={(e) => setNewTextContent(e.target.value)}
-                    placeholder="Write key architectural decisions, guidelines, or meeting notes..."
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Checklist Items
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setChecklistItems([...checklistItems, ''])}
-                      className="text-[11px] font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1"
-                    >
-                      <Plus className="w-3 h-3" />
-                      Add Item
-                    </button>
-                  </div>
-                  {checklistItems.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <Square className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <input
-                        type="text"
-                        value={item}
-                        onChange={(e) => {
-                          const updated = [...checklistItems];
-                          updated[idx] = e.target.value;
-                          setChecklistItems(updated);
-                        }}
-                        placeholder={`Task ${idx + 1}...`}
-                        className="flex-1 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
-                      />
-                      {checklistItems.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => setChecklistItems(checklistItems.filter((_, i) => i !== idx))}
-                          className="p-1 text-slate-400 hover:text-rose-500"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Color Selector */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1">
-                  <Palette className="w-3.5 h-3.5 text-slate-400" />
-                  Note Card Color
-                </label>
-                <div className="flex items-center gap-2">
-                  {(['DEFAULT', 'YELLOW', 'GREEN', 'TEAL', 'BLUE', 'PURPLE', 'PINK', 'RED'] as KeepNoteColor[]).map(
-                    (color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => setSelectedColor(color)}
-                        className={`w-6 h-6 rounded-full border-2 transition-transform ${
-                          color === 'DEFAULT'
-                            ? 'bg-slate-100 border-slate-300'
-                            : color === 'YELLOW'
-                            ? 'bg-amber-200 border-amber-400'
-                            : color === 'GREEN'
-                            ? 'bg-emerald-200 border-emerald-400'
-                            : color === 'TEAL'
-                            ? 'bg-teal-200 border-teal-400'
-                            : color === 'BLUE'
-                            ? 'bg-sky-200 border-sky-400'
-                            : color === 'PURPLE'
-                            ? 'bg-purple-200 border-purple-400'
-                            : color === 'PINK'
-                            ? 'bg-pink-200 border-pink-400'
-                            : 'bg-rose-200 border-rose-400'
-                        } ${selectedColor === color ? 'scale-125 ring-2 ring-amber-500 ring-offset-2' : 'hover:scale-110'}`}
-                        title={color}
-                      />
-                    )
-                  )}
-                </div>
-              </div>
-
-              {/* Workspace Association & Tags */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Workspace Link
-                  </label>
-                  <select
-                    value={selectedWorkspaceName}
-                    onChange={(e) => setSelectedWorkspaceName(e.target.value)}
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
+                  <button
+                    type="button"
+                    onClick={() => setChecklistItems([...checklistItems, ''])}
+                    className="text-[11px] font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1"
                   >
-                    <option value="Global Cloud Architecture">Global Cloud Architecture</option>
-                    <option value="Core Platform Engineering">Core Platform Engineering</option>
-                    <option value="Platform Release Engineering">Platform Release Engineering</option>
-                    <option value="Executive Operations">Executive Operations</option>
-                    {workspaces.map((w) => (
-                      <option key={w.id} value={w.name}>
-                        {w.name}
-                      </option>
-                    ))}
-                  </select>
+                    <Plus className="w-3 h-3" />
+                    Add Item
+                  </button>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Labels / Tags (comma separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={newTagInput}
-                    onChange={(e) => setNewTagInput(e.target.value)}
-                    placeholder="e.g. Architecture, Sprint-42"
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
-                  />
-                </div>
+                {checklistItems.map((item, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <Square className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <input
+                      type="text"
+                      value={item}
+                      onChange={(e) => {
+                        const updated = [...checklistItems];
+                        updated[idx] = e.target.value;
+                        setChecklistItems(updated);
+                      }}
+                      placeholder={`Task ${idx + 1}...`}
+                      className="flex-1 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
+                    />
+                    {checklistItems.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setChecklistItems(checklistItems.filter((_, i) => i !== idx))}
+                        className="p-1 text-slate-400 hover:text-rose-500"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
+            )}
 
-              {/* Pin to top checkbox */}
+            {/* Color Selector */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1">
+                <Palette className="w-3.5 h-3.5 text-slate-400" />
+                Note Card Color
+              </label>
               <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="pin-note-checkbox"
-                  checked={isPinned}
-                  onChange={(e) => setIsPinned(e.target.checked)}
-                  className="rounded border-slate-300 text-amber-600 focus:ring-amber-500"
-                />
-                <label htmlFor="pin-note-checkbox" className="text-xs text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1">
-                  <Pin className="w-3 h-3 text-amber-600" />
-                  Pin note to top of board
+                {(['DEFAULT', 'YELLOW', 'GREEN', 'TEAL', 'BLUE', 'PURPLE', 'PINK', 'RED'] as KeepNoteColor[]).map(
+                  (color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => setSelectedColor(color)}
+                      className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                        color === 'DEFAULT'
+                          ? 'bg-slate-100 border-slate-300'
+                          : color === 'YELLOW'
+                          ? 'bg-amber-200 border-amber-400'
+                          : color === 'GREEN'
+                          ? 'bg-emerald-200 border-emerald-400'
+                          : color === 'TEAL'
+                          ? 'bg-teal-200 border-teal-400'
+                          : color === 'BLUE'
+                          ? 'bg-sky-200 border-sky-400'
+                          : color === 'PURPLE'
+                          ? 'bg-purple-200 border-purple-400'
+                          : color === 'PINK'
+                          ? 'bg-pink-200 border-pink-400'
+                          : 'bg-rose-200 border-rose-400'
+                      } ${selectedColor === color ? 'scale-125 ring-2 ring-amber-500 ring-offset-2' : 'hover:scale-110'}`}
+                      title={color}
+                    />
+                  )
+                )}
+              </div>
+            </div>
+
+            {/* Workspace Association & Tags */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Workspace Link
                 </label>
+                <select
+                  value={selectedWorkspaceName}
+                  onChange={(e) => setSelectedWorkspaceName(e.target.value)}
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
+                >
+                  <option value="Global Cloud Architecture">Global Cloud Architecture</option>
+                  <option value="Core Platform Engineering">Core Platform Engineering</option>
+                  <option value="Platform Release Engineering">Platform Release Engineering</option>
+                  <option value="Executive Operations">Executive Operations</option>
+                  {workspaces.map((w) => (
+                    <option key={w.id} value={w.name}>
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setCreateModalOpen(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors shadow-sm"
-                >
-                  Proceed to Review
-                </button>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Labels / Tags (comma separated)
+                </label>
+                <input
+                  type="text"
+                  value={newTagInput}
+                  onChange={(e) => setNewTagInput(e.target.value)}
+                  placeholder="e.g. Architecture, Sprint-42"
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
+                />
               </div>
-            </form>
-          </div>
-        </div>
+            </div>
+
+            {/* Pin to top checkbox */}
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="pin-note-checkbox"
+                checked={isPinned}
+                onChange={(e) => setIsPinned(e.target.checked)}
+                className="rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+              />
+              <label htmlFor="pin-note-checkbox" className="text-xs text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1">
+                <Pin className="w-3 h-3 text-amber-600" />
+                Pin note to top of board
+              </label>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setCreateModalOpen(false)}
+                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors shadow-sm"
+              >
+                Proceed to Review
+              </button>
+            </div>
+          </form>
+        </Dialog>
       )}
 
       {/* CONFIRM CREATE NOTE MODAL (MANDATORY USER CONFIRMATION) */}
       {confirmCreateOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          isOpen
+          onClose={() => setConfirmCreateOpen(false)}
+          labelledBy="keep-confirm-create-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Confirm Note Creation
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Explicit approval required for Google Workspace note authoring.
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
             </div>
-
-            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  Note Title:
-                </span>
-                <span className="font-bold text-slate-900 dark:text-white">{newTitle}</span>
-              </div>
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  Type & Association:
-                </span>
-                <span className="text-slate-700 dark:text-slate-300">
-                  {isListMode ? 'Interactive Checklist' : 'Text Note'} • Workspace: {selectedWorkspaceName}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  Destination:
-                </span>
-                <span className="text-slate-700 dark:text-slate-300">
-                  Google Keep & Workspace Synced Board
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmCreateOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isCreating}
-                onClick={handleExecuteCreate}
-                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors shadow-sm"
-              >
-                {isCreating ? 'Creating Note...' : 'Confirm & Create Note'}
-              </button>
+            <div>
+              <h3 id="keep-confirm-create-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Confirm Note Creation
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Explicit approval required for Google Workspace note authoring.
+              </p>
             </div>
           </div>
-        </div>
+
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                Note Title:
+              </span>
+              <span className="font-bold text-slate-900 dark:text-white">{newTitle}</span>
+            </div>
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                Type & Association:
+              </span>
+              <span className="text-slate-700 dark:text-slate-300">
+                {isListMode ? 'Interactive Checklist' : 'Text Note'} • Workspace: {selectedWorkspaceName}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                Destination:
+              </span>
+              <span className="text-slate-700 dark:text-slate-300">
+                Google Keep & Workspace Synced Board
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmCreateOpen(false)}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isCreating}
+              onClick={handleExecuteCreate}
+              className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors shadow-sm"
+            >
+              {isCreating ? 'Creating Note...' : 'Confirm & Create Note'}
+            </button>
+          </div>
+        </Dialog>
       )}
 
       {/* CONFIRM DELETE MODAL (MANDATORY USER CONFIRMATION) */}
       {confirmDeleteOpen && noteToDelete && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          isOpen
+          onClose={() => {
+            setConfirmDeleteOpen(false);
+            setNoteToDelete(null);
+          }}
+          labelledBy="keep-confirm-delete-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 flex items-center justify-center shrink-0">
-                <Trash2 className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Confirm Note Deletion
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Are you sure you want to delete this Google Keep note?
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <Trash2 className="w-5 h-5" />
             </div>
-
-            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
-              <span className="font-bold text-slate-900 dark:text-white block">
-                {noteToDelete.title}
-              </span>
-              <p className="text-slate-600 dark:text-slate-400 text-[11px]">
-                This action will permanently remove this note from the workspace board.
+            <div>
+              <h3 id="keep-confirm-delete-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Confirm Note Deletion
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Are you sure you want to delete this Google Keep note?
               </p>
             </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmDeleteOpen(false);
-                  setNoteToDelete(null);
-                }}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={handleExecuteDelete}
-                className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-sm"
-              >
-                {isDeleting ? 'Deleting...' : 'Confirm & Delete'}
-              </button>
-            </div>
           </div>
-        </div>
+
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+            <span className="font-bold text-slate-900 dark:text-white block">
+              {noteToDelete.title}
+            </span>
+            <p className="text-slate-600 dark:text-slate-400 text-[11px]">
+              This action will permanently remove this note from the workspace board.
+            </p>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmDeleteOpen(false);
+                setNoteToDelete(null);
+              }}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={handleExecuteDelete}
+              className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-sm"
+            >
+              {isDeleting ? 'Deleting...' : 'Confirm & Delete'}
+            </button>
+          </div>
+        </Dialog>
       )}
     </div>
   );

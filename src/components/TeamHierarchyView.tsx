@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Dialog } from './ui/Dialog';
 import { Users, UserPlus, ChevronRight, ChevronDown, Mail, Briefcase, Award, Trash2, Plus, Search, Shield, FolderGit2, BatteryCharging, X, Flame, Download } from 'lucide-react';
 import { TeamMember } from '../types';
 import { RadarChart } from './RadarChart';
@@ -34,23 +35,6 @@ export const TeamHierarchyView: React.FC<TeamHierarchyViewProps> = ({
   const [newAllocated, setNewAllocated] = useState('32');
 
   const selectedMember = teamMembers.find((m) => m.id === selectedMemberId) || null;
-
-  // Global ESC key listener for modals
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (memberToDelete) {
-          setMemberToDelete(null);
-        } else if (showAddModal) {
-          setShowAddModal(false);
-        } else if (selectedMemberId) {
-          setSelectedMemberId(null);
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [memberToDelete, showAddModal, selectedMemberId]);
 
   const toggleExpand = (memberId: string) => {
     onUpdateTeam(
@@ -435,370 +419,363 @@ export const TeamHierarchyView: React.FC<TeamHierarchyViewProps> = ({
 
       {/* Personnel Details Modal (Converted from side panel) */}
       {selectedMember && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 animate-fade-in"
-          onClick={() => setSelectedMemberId(null)}
-          role="presentation"
+        <Dialog
+          isOpen
+          onClose={() => setSelectedMemberId(null)}
+          labelledBy="member-modal-title"
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-scale-in"
         >
-          <aside
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="member-modal-title"
-            aria-label={`Personnel details for ${selectedMember.name}`}
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-scale-in"
-          >
-            {/* Modal Header */}
-            <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-950/70 shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-200/50 dark:border-indigo-800/50" aria-hidden="true">
-                  <Shield className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 id="member-modal-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                    Team Member Profile
-                  </h2>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Personnel specification & capacity analytics
-                  </p>
-                </div>
+          {/* Modal Header */}
+          <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-950/70 shrink-0">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-200/50 dark:border-indigo-800/50" aria-hidden="true">
+                <Shield className="w-4 h-4" />
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedMemberId(null)}
-                aria-label="Close modal"
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div>
+                <h2 id="member-modal-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  Team Member Profile
+                </h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Personnel specification & capacity analytics
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedMemberId(null)}
+              aria-label="Close modal"
+              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Modal Body: Selected Element (div:nth-of-type(2)) */}
+          <div className="p-4 sm:p-6 space-y-6 overflow-y-auto flex-1 scrollbar-thin">
+            {/* Profile Header */}
+            <div className="flex items-center gap-4">
+              <div className="relative shrink-0">
+                <img
+                  src={selectedMember.avatar}
+                  alt={selectedMember.name}
+                  className="w-16 h-16 rounded-full object-cover ring-4 ring-indigo-500/20 shadow-md"
+                />
+                <span
+                  className={`absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 border-white dark:border-slate-900 ${selectedWorkload.barColor}`}
+                  title={`Workload status: ${selectedWorkload.label}`}
+                />
+              </div>
+              <div className="space-y-1 min-w-0 flex-1">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">{selectedMember.name}</h3>
+                <div className="text-xs font-semibold text-indigo-700 dark:text-indigo-400 truncate">{selectedMember.title}</div>
+                <div className="text-xs text-slate-600 dark:text-slate-400 truncate">{selectedMember.department}</div>
+              </div>
             </div>
 
-            {/* Modal Body: Selected Element (div:nth-of-type(2)) */}
-            <div className="p-4 sm:p-6 space-y-6 overflow-y-auto flex-1 scrollbar-thin">
-              {/* Profile Header */}
-              <div className="flex items-center gap-4">
-                <div className="relative shrink-0">
-                  <img
-                    src={selectedMember.avatar}
-                    alt={selectedMember.name}
-                    className="w-16 h-16 rounded-full object-cover ring-4 ring-indigo-500/20 shadow-md"
-                  />
-                  <span
-                    className={`absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 border-white dark:border-slate-900 ${selectedWorkload.barColor}`}
-                    title={`Workload status: ${selectedWorkload.label}`}
-                  />
-                </div>
-                <div className="space-y-1 min-w-0 flex-1">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">{selectedMember.name}</h3>
-                  <div className="text-xs font-semibold text-indigo-700 dark:text-indigo-400 truncate">{selectedMember.title}</div>
-                  <div className="text-xs text-slate-600 dark:text-slate-400 truncate">{selectedMember.department}</div>
-                </div>
-              </div>
+            <div className="space-y-1 text-xs text-slate-700 dark:text-slate-300 font-mono bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="truncate">Email: {selectedMember.email}</div>
+              <div>Status: <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{selectedMember.status}</span></div>
+            </div>
 
-              <div className="space-y-1 text-xs text-slate-700 dark:text-slate-300 font-mono bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-                <div className="truncate">Email: {selectedMember.email}</div>
-                <div>Status: <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{selectedMember.status}</span></div>
+            {/* Assigned Role */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-indigo-500" />
+                <span>Assigned RBAC Role</span>
               </div>
-
-              {/* Assigned Role */}
-              <div className="space-y-2">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-indigo-500" />
-                  <span>Assigned RBAC Role</span>
-                </div>
-                <div className="p-3 bg-indigo-50 dark:bg-indigo-950/60 rounded-xl border border-indigo-200 dark:border-indigo-900/50 flex items-center justify-between">
-                  <span className="text-xs font-semibold text-indigo-900 dark:text-indigo-200">
-                    {selectedMember.assignedRole || 'Workspace Editor'}
-                  </span>
-                  <span className="text-[10px] bg-indigo-200/60 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-300 px-2 py-0.5 rounded font-medium">
-                    Active
-                  </span>
-                </div>
+              <div className="p-3 bg-indigo-50 dark:bg-indigo-950/60 rounded-xl border border-indigo-200 dark:border-indigo-900/50 flex items-center justify-between">
+                <span className="text-xs font-semibold text-indigo-900 dark:text-indigo-200">
+                  {selectedMember.assignedRole || 'Workspace Editor'}
+                </span>
+                <span className="text-[10px] bg-indigo-200/60 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-300 px-2 py-0.5 rounded font-medium">
+                  Active
+                </span>
               </div>
+            </div>
 
-              {/* Remaining Capacity with Heatmap status */}
-              <div className="space-y-2">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <BatteryCharging className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>Workload Capacity</span>
-                  </span>
-                  <span className={`px-2 py-0.5 text-[10px] font-bold rounded-md ${selectedWorkload.color}`}>
-                    {selectedWorkload.label}
+            {/* Remaining Capacity with Heatmap status */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <BatteryCharging className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Workload Capacity</span>
+                </span>
+                <span className={`px-2 py-0.5 text-[10px] font-bold rounded-md ${selectedWorkload.color}`}>
+                  {selectedWorkload.label}
+                </span>
+              </div>
+              <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-600 dark:text-slate-400">Allocated / Max Capacity</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {selectedAllocated}h / {selectedMaxCap}h per week
                   </span>
                 </div>
-                <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600 dark:text-slate-400">Allocated / Max Capacity</span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-white">
-                      {selectedAllocated}h / {selectedMaxCap}h per week
-                    </span>
-                  </div>
+                <div
+                  role="progressbar"
+                  aria-valuenow={selectedAllocated}
+                  aria-valuemin={0}
+                  aria-valuemax={selectedMaxCap}
+                  aria-label={`Weekly capacity for ${selectedMember.name}: ${selectedAllocated} of ${selectedMaxCap} hours`}
+                  className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden"
+                >
                   <div
-                    role="progressbar"
-                    aria-valuenow={selectedAllocated}
-                    aria-valuemin={0}
-                    aria-valuemax={selectedMaxCap}
-                    aria-label={`Weekly capacity for ${selectedMember.name}: ${selectedAllocated} of ${selectedMaxCap} hours`}
-                    className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden"
-                  >
+                    className={`h-full rounded-full ${selectedWorkload.barColor}`}
+                    style={{ width: `${(selectedAllocated / selectedMaxCap) * 100}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
+                  <span>Remaining Capacity:</span>
+                  <span className="font-mono font-bold text-indigo-700 dark:text-indigo-400">
+                    {selectedRemaining} hours available
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Active Projects */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <FolderGit2 className="w-3.5 h-3.5 text-blue-500" />
+                <span>Active Projects & Specifications</span>
+              </div>
+              <div className="space-y-1.5">
+                {selectedMember.activeProjects && selectedMember.activeProjects.length > 0 ? (
+                  selectedMember.activeProjects.map((proj) => (
                     <div
-                      className={`h-full rounded-full ${selectedWorkload.barColor}`}
-                      style={{ width: `${(selectedAllocated / selectedMaxCap) * 100}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
-                    <span>Remaining Capacity:</span>
-                    <span className="font-mono font-bold text-indigo-700 dark:text-indigo-400">
-                      {selectedRemaining} hours available
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Active Projects */}
-              <div className="space-y-2">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <FolderGit2 className="w-3.5 h-3.5 text-blue-500" />
-                  <span>Active Projects & Specifications</span>
-                </div>
-                <div className="space-y-1.5">
-                  {selectedMember.activeProjects && selectedMember.activeProjects.length > 0 ? (
-                    selectedMember.activeProjects.map((proj) => (
-                      <div
-                        key={proj}
-                        className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 flex items-center justify-between"
-                      >
-                        <span className="truncate mr-2">{proj}</span>
-                        <span className="text-[10px] text-indigo-700 dark:text-indigo-400 font-mono shrink-0">In Progress</span>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-xs text-slate-400 p-3 bg-slate-50 dark:bg-slate-950 rounded-xl">No active projects assigned.</div>
-                  )}
-                </div>
-              </div>
-
-              {/* Skills */}
-              <div className="space-y-2">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Expertise & Skills</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedMember.skills.map((skill) => (
-                    <span
-                      key={skill}
-                      className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-medium"
+                      key={proj}
+                      className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 flex items-center justify-between"
                     >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Skill Proficiency Radar Chart */}
-              <div className="pt-2">
-                <RadarChart skills={selectedMember.skills} />
+                      <span className="truncate mr-2">{proj}</span>
+                      <span className="text-[10px] text-indigo-700 dark:text-indigo-400 font-mono shrink-0">In Progress</span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-xs text-slate-400 p-3 bg-slate-50 dark:bg-slate-950 rounded-xl">No active projects assigned.</div>
+                )}
               </div>
             </div>
 
-            {/* Modal Footer */}
-            <div className="p-3.5 sm:p-4 bg-slate-50/80 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">ID: {selectedMember.id}</span>
-              <button
-                type="button"
-                onClick={() => setSelectedMemberId(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-              >
-                Close Details
-              </button>
+            {/* Skills */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Expertise & Skills</div>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedMember.skills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-medium"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
             </div>
-          </aside>
-        </div>
+
+            {/* Skill Proficiency Radar Chart */}
+            <div className="pt-2">
+              <RadarChart skills={selectedMember.skills} />
+            </div>
+          </div>
+
+          {/* Modal Footer */}
+          <div className="p-3.5 sm:p-4 bg-slate-50/80 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">ID: {selectedMember.id}</span>
+            <button
+              type="button"
+              onClick={() => setSelectedMemberId(null)}
+              className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              Close Details
+            </button>
+          </div>
+        </Dialog>
       )}
 
       {/* Delete Confirmation Modal */}
       {memberToDelete && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-dialog-title"
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+        <Dialog
+          isOpen
+          onClose={() => setMemberToDelete(null)}
+          labelledBy="delete-dialog-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-sm p-6 space-y-4 text-center"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-sm p-6 space-y-4 text-center">
-            <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto" aria-hidden="true">
-              <Trash2 className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto" aria-hidden="true">
+            <Trash2 className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h2 id="delete-dialog-title" className="text-base font-bold text-slate-900 dark:text-white">Remove Team Member?</h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Are you sure you want to remove <strong>{memberToDelete.name}</strong> from the organization tree? Direct reports will be reallocated.
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setMemberToDelete(null)}
+              className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={confirmDeleteMember}
+              className="px-4 py-2 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              Confirm Removal
+            </button>
+          </div>
+        </Dialog>
+      )}
+
+      {/* Add Team Member Modal */}
+      {showAddModal && (
+        <Dialog
+          isOpen
+          onClose={() => setShowAddModal(false)}
+          labelledBy="add-member-dialog-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 my-8"
+        >
+          <div className="flex items-center justify-between">
+            <h2 id="add-member-dialog-title" className="text-base font-bold text-slate-900 dark:text-white">
+              {selectedManagerId ? 'Add Direct Report' : 'Add Executive Root'}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(false)}
+              aria-label="Close dialog"
+              className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <form onSubmit={handleAddMember} className="space-y-4">
+            <div>
+              <label htmlFor="member-fullname" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
+              <input
+                id="member-fullname"
+                type="text"
+                required
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. Jordan Lee"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              />
             </div>
-            <div className="space-y-1">
-              <h2 id="delete-dialog-title" className="text-base font-bold text-slate-900 dark:text-white">Remove Team Member?</h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Are you sure you want to remove <strong>{memberToDelete.name}</strong> from the organization tree? Direct reports will be reallocated.
-              </p>
+
+            <div>
+              <label htmlFor="member-title" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Job Title</label>
+              <input
+                id="member-title"
+                type="text"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="e.g. Senior Backend Engineer"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              />
             </div>
-            <div className="flex items-center justify-center gap-3 pt-2">
+
+            <div>
+              <label htmlFor="member-department" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Department</label>
+              <select
+                id="member-department"
+                value={newDepartment}
+                onChange={(e) => setNewDepartment(e.target.value)}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Executive Leadership">Executive Leadership</option>
+                <option value="Executive Engineering">Executive Engineering</option>
+                <option value="Core Infrastructure">Core Infrastructure</option>
+                <option value="Cloud Infrastructure">Cloud Infrastructure</option>
+                <option value="Security & Compliance">Security & Compliance</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="member-rbac-role" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Assigned RBAC Role</label>
+              <select
+                id="member-rbac-role"
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value)}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Platform Administrator">Platform Administrator</option>
+                <option value="Engineering Manager">Engineering Manager</option>
+                <option value="Workspace Editor">Workspace Editor</option>
+                <option value="Read-Only Viewer">Read-Only Viewer</option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="member-allocated" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Allocated Hours (Weekly)</label>
+                <input
+                  id="member-allocated"
+                  type="number"
+                  min="0"
+                  max="60"
+                  value={newAllocated}
+                  onChange={(e) => setNewAllocated(e.target.value)}
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono"
+                />
+              </div>
+              <div>
+                <label htmlFor="member-max-capacity" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Max Capacity</label>
+                <input
+                  id="member-max-capacity"
+                  type="text"
+                  disabled
+                  value="40 hours"
+                  className="w-full text-xs bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-500 dark:text-slate-400 font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="member-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Corporate Email</label>
+              <input
+                id="member-email"
+                type="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                placeholder="jordan.lee@quire.enterprise"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="member-skills" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Skills (comma separated)</label>
+              <input
+                id="member-skills"
+                type="text"
+                value={newSkills}
+                onChange={(e) => setNewSkills(e.target.value)}
+                placeholder="Go, Kubernetes, Distributed Systems"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => setMemberToDelete(null)}
+                onClick={() => setShowAddModal(false)}
                 className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
                 Cancel
               </button>
               <button
-                type="button"
-                onClick={confirmDeleteMember}
-                className="px-4 py-2 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                Confirm Removal
+                Save Team Member
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Add Team Member Modal */}
-      {showAddModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="add-member-dialog-title"
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-        >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 my-8">
-            <div className="flex items-center justify-between">
-              <h2 id="add-member-dialog-title" className="text-base font-bold text-slate-900 dark:text-white">
-                {selectedManagerId ? 'Add Direct Report' : 'Add Executive Root'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                aria-label="Close dialog"
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form onSubmit={handleAddMember} className="space-y-4">
-              <div>
-                <label htmlFor="member-fullname" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
-                <input
-                  id="member-fullname"
-                  type="text"
-                  required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. Jordan Lee"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="member-title" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Job Title</label>
-                <input
-                  id="member-title"
-                  type="text"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g. Senior Backend Engineer"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="member-department" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Department</label>
-                <select
-                  id="member-department"
-                  value={newDepartment}
-                  onChange={(e) => setNewDepartment(e.target.value)}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="Executive Leadership">Executive Leadership</option>
-                  <option value="Executive Engineering">Executive Engineering</option>
-                  <option value="Core Infrastructure">Core Infrastructure</option>
-                  <option value="Cloud Infrastructure">Cloud Infrastructure</option>
-                  <option value="Security & Compliance">Security & Compliance</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="member-rbac-role" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Assigned RBAC Role</label>
-                <select
-                  id="member-rbac-role"
-                  value={newRole}
-                  onChange={(e) => setNewRole(e.target.value)}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="Platform Administrator">Platform Administrator</option>
-                  <option value="Engineering Manager">Engineering Manager</option>
-                  <option value="Workspace Editor">Workspace Editor</option>
-                  <option value="Read-Only Viewer">Read-Only Viewer</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="member-allocated" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Allocated Hours (Weekly)</label>
-                  <input
-                    id="member-allocated"
-                    type="number"
-                    min="0"
-                    max="60"
-                    value={newAllocated}
-                    onChange={(e) => setNewAllocated(e.target.value)}
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="member-max-capacity" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Max Capacity</label>
-                  <input
-                    id="member-max-capacity"
-                    type="text"
-                    disabled
-                    value="40 hours"
-                    className="w-full text-xs bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-500 dark:text-slate-400 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="member-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Corporate Email</label>
-                <input
-                  id="member-email"
-                  type="email"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="jordan.lee@quire.enterprise"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="member-skills" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Skills (comma separated)</label>
-                <input
-                  id="member-skills"
-                  type="text"
-                  value={newSkills}
-                  onChange={(e) => setNewSkills(e.target.value)}
-                  placeholder="Go, Kubernetes, Distributed Systems"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
-                >
-                  Save Team Member
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Dialog>
       )}
     </div>
   );
