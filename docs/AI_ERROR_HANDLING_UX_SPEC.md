@@ -1,8 +1,8 @@
-# NexusPM & Oklo Aurora Powerhouse: AI Error Handling UX Specification
+# Quire & Oklo Aurora Powerhouse: AI Error Handling UX Specification
 
 **Document Reference:** SPEC-UX-AI-ERR-001  
 **Revision:** 1.0 (Production Release)  
-**System Scope:** NexusPM Platform — Gemini AI Co-Pilot, Specification Synthesis, Regulatory Cross-Referencing, and Automated Dispatch  
+**System Scope:** Quire Platform — Gemini AI Co-Pilot, Specification Synthesis, Regulatory Cross-Referencing, and Automated Dispatch  
 **Regulatory Standards Baseline:** 
 - US NRC NUREG-0700 Rev. 2 (*Human-System Interface Design Review Guidelines*), Section 1.2 (User-Interface Interaction) & Section 4 (Alarms and Alerts)
 - US NRC NUREG-0711 Rev. 3 (*Human Factors Engineering Program Review Model*)
@@ -17,7 +17,7 @@
 
 In legacy commercial nuclear operations, control rooms feature expansive hardwired annunciator panels and rigid physical annunciator procedures staffed by dozens of licensed operators. Oklo's Aurora powerhouse inverts this operational footprint: deploying fast-fission sodium heat-pipe technology with inherent passive safety, modular autonomous operations, and lean supervisory staffing.
 
-Within the NexusPM enterprise software platform, generative AI (Gemini 2.5 Flash / Pro) serves as a force-multiplier for technical drafting, regulatory document trace analysis (10 CFR 50 / 52 / ITAAC), and commercial Power Purchase Agreement (PPA) scheduling. 
+Within the Quire enterprise software platform, generative AI (Gemini 2.5 Flash / Pro) serves as a force-multiplier for technical drafting, regulatory document trace analysis (10 CFR 50 / 52 / ITAAC), and commercial Power Purchase Agreement (PPA) scheduling. 
 
 **Core Human Factors Axiom:**
 > *AI output is never a certified safety-critical control signal. AI failure must never induce cognitive saturation, disguise degraded modes, or fail silently.*
@@ -58,7 +58,7 @@ Every error event exposes a consistent 4-part message anatomy:
 
 ### 3.1 `ERR_NET_DISCONNECT` (Transport Outage)
 - **User Headline:** "Network Connection Interrupted"
-- **Plain Language:** "NexusPM could not reach the Gemini inference service. Your active prompt text is safely preserved."
+- **Plain Language:** "Quire could not reach the Gemini inference service. Your active prompt text is safely preserved."
 - **Why It Happened:** "The local internet connection timed out or packet latency exceeded 15,000ms."
 - **User Action:** 
   1. Click `[Retry Connection]` to retransmit with cached prompt.

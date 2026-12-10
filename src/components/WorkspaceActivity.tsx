@@ -135,7 +135,7 @@ export const WorkspaceActivityWidget: React.FC<WorkspaceActivityProps> = ({
         title: 'Automated Slack/Chat Notification fired',
         description: 'Triggered by tag change #priority-urgent on task backlog.',
         workspaceName: 'European Operations Hub',
-        actorName: 'Nexus Automator Engine',
+        actorName: 'Quire Automator Engine',
         severity: 'info',
       },
     ];

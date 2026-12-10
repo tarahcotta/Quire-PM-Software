@@ -1,7 +1,7 @@
-# NexusPM & Oklo Aurora Powerhouse: Visual Hierarchy & Interface Architecture Specification
+# Quire & Oklo Aurora Powerhouse: Visual Hierarchy & Interface Architecture Specification
 
 **Document Reference:** SPEC-UI-HIERARCHY-001  
-**System Scope:** NexusPM Enterprise Platform — Executive Dashboard, Fast-Fission Supervisory Console, Hierarchical Document Engine, and Multi-Tenant Workspace Hub  
+**System Scope:** Quire Enterprise Platform — Executive Dashboard, Fast-Fission Supervisory Console, Hierarchical Document Engine, and Multi-Tenant Workspace Hub  
 **Regulatory Baseline:** US NRC NUREG-0700 Rev. 2 (*Human-System Interface Design Review Guidelines*), Section 1.1 (Screen Format & Layout), Section 1.2 (User Interaction), Section 4 (Alarms)  
 **Accessibility Baseline:** W3C WCAG 2.2 Level AA / AAA Conformance  
 **Author:** Staff Product Designer & Systems Architect  

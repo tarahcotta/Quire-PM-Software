@@ -1,8 +1,8 @@
-# NexusPM & Oklo Aurora Powerhouse: Usability Testing Protocol & Human Factors Validation Plan
+# Quire & Oklo Aurora Powerhouse: Usability Testing Protocol & Human Factors Validation Plan
 
 **Document Reference:** SPEC-HFE-TESTING-001  
 **Revision:** 1.0 (Production Release)  
-**System Scope:** NexusPM Platform — Executive Dashboard, Fast-Fission Supervisory Console, 10 CFR 50 QA Life Cycle, and AI Supervisory Co-Pilot  
+**System Scope:** Quire Platform — Executive Dashboard, Fast-Fission Supervisory Console, 10 CFR 50 QA Life Cycle, and AI Supervisory Co-Pilot  
 **Regulatory Standards Baseline:** 
 - US NRC NUREG-0711 Rev. 3 (*Human Factors Engineering Program Review Model*), Element 10 (*Human Factors Verification & Validation*) & Element 11 (*Design Implementation*)
 - US NRC NUREG-0700 Rev. 2 (*Human-System Interface Design Review Guidelines*)
@@ -74,7 +74,7 @@ Participant Cohorts:
 ```
 
 ### 3.2 Recruitment Rules of Engagement
-- **Zero Skin in the Game (*Grant Lee*):** Exclude core Oklo software engineers and founders from participant slots. Use external contract operators or adjacent systems engineers with no prior exposure to NexusPM.
+- **Zero Skin in the Game (*Grant Lee*):** Exclude core Oklo software engineers and founders from participant slots. Use external contract operators or adjacent systems engineers with no prior exposure to Quire.
 - **Unassisted Exploration (*Uri Levine*):** Never guide, prompt, or explain the interface during testing. Observers remain silent. If a user gets stuck, note the point of friction and ask: *"What were you expecting to happen right now?"*
 
 ---
