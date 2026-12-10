@@ -1,7 +1,7 @@
-# NexusPM & Oklo Aurora Powerhouse: UI Microcopy Design Guide & Content Architecture
+# Quire & Oklo Aurora Powerhouse: UI Microcopy Design Guide & Content Architecture
 
 **Document Reference:** SPEC-UI-MICROCOPY-001  
-**System Scope:** NexusPM Platform — Executive Dashboard, Fast-Fission Supervisory Console, 10 CFR 50 QA Document Life Cycle, Multi-Tenant Workspaces, and Google Workspace Bridges  
+**System Scope:** Quire Platform — Executive Dashboard, Fast-Fission Supervisory Console, 10 CFR 50 QA Document Life Cycle, Multi-Tenant Workspaces, and Google Workspace Bridges  
 **Regulatory Standards Baseline:** 
 - US NRC NUREG-0700 Rev. 2 (*Human-System Interface Design Review Guidelines*), Section 1.2 (*User-Interface Interaction*) & Section 1.3 (*Display Content*)
 - US NRC NUREG-0711 Rev. 3 (*Human Factors Engineering Program Review Model*)
@@ -27,7 +27,7 @@ In an autonomous fast-fission powerhouse operating under Power Purchase Agreemen
 
 ### Contrast Matrix: What to Write vs. What to Avoid
 
-| Bad (Ambiguous / AI Slop) | Good (NexusPM Operational Standard) | Ergonomic Rationale |
+| Bad (Ambiguous / AI Slop) | Good (Quire Operational Standard) | Ergonomic Rationale |
 | :--- | :--- | :--- |
 | *"Delve into your workspaces"* | **"Open Workspace"** | Direct, action-oriented. Removes meaningless fluff. |
 | *"Something went wrong"* | **"Connection Timed Out (15,000ms)"** | Explains the physical failure mode clearly. |
@@ -134,7 +134,7 @@ Sidebar Navigation Hierarchy:
 
 | Level | Exact Microcopy | UI Presentation | Destination View |
 | :--- | :--- | :--- | :--- |
-| **Global Brand** | `"NexusPM Enterprise"` | Top Navbar Header | `/dashboard` |
+| **Global Brand** | `"Quire Enterprise"` | Top Navbar Header | `/dashboard` |
 | **Workspace Scope** | `"Aurora-01 Commercial Powerhouse"` | Navbar Workspace Dropdown | Active Workspace Context |
 | **Primary Tab 1** | `"Platform Overview"` | Segmented View Switcher | `/dashboard?tab=overview` |
 | **Primary Tab 2** | `"Fast-Fission & Delivery Assurance"`| Segmented View Switcher | `/dashboard?tab=fission_ops` |
@@ -188,7 +188,7 @@ Error messages strictly answer: **What happened**, **Why it happened**, and **Wh
 
 | Error Category | User Headline | Plain-Language Body Copy | Recommended Remediation Action |
 | :--- | :--- | :--- | :--- |
-| **Network Disconnect** | `"Network Connection Interrupted"` | "NexusPM lost connection to the server. Your unsaved document text has been cached locally in your browser." | `[ Reconnect & Sync ]` |
+| **Network Disconnect** | `"Network Connection Interrupted"` | "Quire lost connection to the server. Your unsaved document text has been cached locally in your browser." | `[ Reconnect & Sync ]` |
 | **Permission Denied (RBAC)**| `"SRO Supervisory Clearance Required"` | "Your current role (Engineering Contributor) lacks authorization to promote documents to NRC Audit Ready." | `[ Request SRO Sign-Off ]` |
 | **Rate Limit Exceeded (429)**| `"Model Quota Throttled"` | "AI specification synthesis requests have temporarily exceeded the workspace rate limit." | `[ Cooldown Active (20s) ]` / `[ Use Template ]` |
 | **Cryptographic Tamper** | `"Hash Mismatch Detected"` | "The current document content does not match the cryptographic SHA-256 hash registered in the 10 CFR 50 ledger." | `[ Inspect Version Diff ]` / `[ Restore Certified Version ]` |

@@ -68,7 +68,7 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
 
   // Export Quire Doc State
   const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
-  const [selectedNexusDocId, setSelectedNexusDocId] = useState<string>('');
+  const [selectedQuireDocId, setSelectedQuireDocId] = useState<string>('');
 
   // Confirmation Modal for mutating operations (MANDATORY)
   const [confirmModal, setConfirmModal] = useState<{
@@ -219,8 +219,8 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
   };
 
   // Export Quire Document to Google Docs
-  const requestExportNexusDoc = () => {
-    const docToExport = documents.find((d) => d.id === selectedNexusDocId);
+  const requestExportQuireDoc = () => {
+    const docToExport = documents.find((d) => d.id === selectedQuireDocId);
     if (!docToExport) return;
 
     setConfirmModal({
@@ -275,7 +275,7 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedNexusDocId(documents[0].id);
+                    setSelectedQuireDocId(documents[0].id);
                     setExportModalOpen(true);
                   }}
                   className="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors border border-slate-200 dark:border-slate-700"
@@ -737,8 +737,8 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
                 Select Quire Document
               </label>
               <select
-                value={selectedNexusDocId}
-                onChange={(e) => setSelectedNexusDocId(e.target.value)}
+                value={selectedQuireDocId}
+                onChange={(e) => setSelectedQuireDocId(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 {documents.map((d) => (
@@ -759,7 +759,7 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={requestExportNexusDoc}
+                onClick={requestExportQuireDoc}
                 className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
               >
                 Export Document

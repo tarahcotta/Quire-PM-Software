@@ -1,4 +1,4 @@
-# NexusPM & Oklo Aurora Powerhouse: Comprehensive Accessibility & Human-System Interface (HSI) Audit Checklist
+# Quire & Oklo Aurora Powerhouse: Comprehensive Accessibility & Human-System Interface (HSI) Audit Checklist
 
 **Standard Baseline:** W3C WCAG 2.2 (Levels A, AA, AAA Considerations)  
 **Regulatory Harmonization:** US NRC NUREG-0700 Rev. 2 (*Human-System Interface Design Review Guidelines*) & NUREG-0711 Rev. 3 (*Human Factors Engineering Program Review Model*)  
@@ -25,7 +25,7 @@
 - [x] **2.1.2 No Keyboard Trap:** Modals, code blocks, diff views, and slide-over drawers permit clean entry and exit via `Tab`, `Shift+Tab`, or `Escape`. Focus is never trapped indefinitely in a third-party iframe or chart element.
 - [x] **2.2.1 Timing Adjustable:** Transient alerts, auto-save notifications, and session timers either do not expire or provide an option to extend/disable expiration (critical in safety procedures).
 - [x] **2.4.1 Bypass Blocks:** A persistent skip link (`Skip to main content`) is the first focusable element in the DOM and anchors directly to `<main id="main-content">`.
-- [x] **2.4.2 Page Titled:** The application maintains dynamic, descriptive document titles that sync with current view and workspace (`NexusPM Enterprise Platform`).
+- [x] **2.4.2 Page Titled:** The application maintains dynamic, descriptive document titles that sync with current view and workspace (`Quire Enterprise Platform`).
 - [x] **2.4.4 Link Purpose (In Context):** All hyperlinks explicitly define their destination (e.g., "Configure Keep API in Google Cloud Console" rather than generic "Click Here").
 - [x] **3.2.1 On Focus:** Focusing any input, button, or tab does not unexpectedly trigger form submission, modal launch, or view rerouting.
 - [x] **3.2.2 On Input:** Changing an input value (e.g., typing a parameter limit) does not shift focus automatically to another field.
@@ -73,7 +73,7 @@
 
 ## 2. Keyboard Navigation Audit Runbook
 
-| Item # | Verification Check | Expected Behavior | NexusPM Implementation Location | Verified? |
+| Item # | Verification Check | Expected Behavior | Quire Implementation Location | Verified? |
 | :---: | :--- | :--- | :--- | :---: |
 | **K-01** | **Skip to Content Link** | First `Tab` press on page load reveals "Skip to main content". Pressing `Enter` focuses `<main id="main-content">`. | `src/App.tsx` (top anchor `#main-content`) | [x] |
 | **K-02** | **Logical Tab Sequence** | Tab order traverses Top Banner $\rightarrow$ Navbar $\rightarrow$ Sidebar Menu $\rightarrow$ Main View Header $\rightarrow$ Main Content Controls $\rightarrow$ Footer. | Global Layout | [x] |
@@ -154,7 +154,7 @@
 ## 5. Content Accessibility & Semantic Architecture
 
 - [x] **C-01 Heading Structure:** The document tree follows strict hierarchical levels without skipping:
-  - `<h1>`: Unique primary page title (`NexusPM Executive Dashboard`).
+  - `<h1>`: Unique primary page title (`Quire Executive Dashboard`).
   - `<h2>`: Subsystem console headers (`Fast-Fission & Delivery Assurance Console`, `Aurora Design Basis Parameter Envelope`).
   - `<h3>`: Card and subsystem blocks (`Liquid Metal Sodium Heat-Pipe Array`, `Version History`).
   - `<h4>`: Discrete parameter or data item labels.

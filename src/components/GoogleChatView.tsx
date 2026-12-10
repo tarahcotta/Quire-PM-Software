@@ -44,21 +44,21 @@ interface GoogleChatViewProps {
 // Built-in Enterprise Channel presets for preview & fallback
 const FALLBACK_ENTERPRISE_SPACES: GoogleChatSpace[] = [
   {
-    name: 'spaces/nexus-arch-room',
-    displayName: 'nexus-global-architecture',
+    name: 'spaces/quire-arch-room',
+    displayName: 'quire-global-architecture',
     type: 'ROOM',
     spaceType: 'SPACE',
     membershipCount: 18,
   },
   {
-    name: 'spaces/nexus-security-residency',
+    name: 'spaces/quire-security-residency',
     displayName: 'data-residency-compliance',
     type: 'ROOM',
     spaceType: 'SPACE',
     membershipCount: 12,
   },
   {
-    name: 'spaces/nexus-sprint-alerts',
+    name: 'spaces/quire-sprint-alerts',
     displayName: 'sprint-automation-stream',
     type: 'ROOM',
     spaceType: 'SPACE',
@@ -67,9 +67,9 @@ const FALLBACK_ENTERPRISE_SPACES: GoogleChatSpace[] = [
 ];
 
 const FALLBACK_ENTERPRISE_MESSAGES: Record<string, GoogleChatMessage[]> = {
-  'spaces/nexus-arch-room': [
+  'spaces/quire-arch-room': [
     {
-      name: 'spaces/nexus-arch-room/messages/1',
+      name: 'spaces/quire-arch-room/messages/1',
       sender: {
         displayName: 'Sarah Jenkins',
         avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
@@ -78,7 +78,7 @@ const FALLBACK_ENTERPRISE_MESSAGES: Record<string, GoogleChatMessage[]> = {
       createTime: new Date(Date.now() - 3600000 * 3).toISOString(),
     },
     {
-      name: 'spaces/nexus-arch-room/messages/2',
+      name: 'spaces/quire-arch-room/messages/2',
       sender: {
         displayName: 'Marcus Vance',
         avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80',
@@ -87,9 +87,9 @@ const FALLBACK_ENTERPRISE_MESSAGES: Record<string, GoogleChatMessage[]> = {
       createTime: new Date(Date.now() - 3600000 * 2).toISOString(),
     },
   ],
-  'spaces/nexus-security-residency': [
+  'spaces/quire-security-residency': [
     {
-      name: 'spaces/nexus-security-residency/messages/1',
+      name: 'spaces/quire-security-residency/messages/1',
       sender: {
         displayName: 'Elena Rostova',
         avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80',
@@ -98,9 +98,9 @@ const FALLBACK_ENTERPRISE_MESSAGES: Record<string, GoogleChatMessage[]> = {
       createTime: new Date(Date.now() - 3600000 * 4).toISOString(),
     },
   ],
-  'spaces/nexus-sprint-alerts': [
+  'spaces/quire-sprint-alerts': [
     {
-      name: 'spaces/nexus-sprint-alerts/messages/1',
+      name: 'spaces/quire-sprint-alerts/messages/1',
       sender: {
         displayName: 'Quire Automation Bot',
         avatarUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&auto=format&fit=crop&q=80',
@@ -244,7 +244,7 @@ export const GoogleChatView: React.FC<GoogleChatViewProps> = ({
     setSelectedSpaceName(spaceName);
     setIsLoadingMessages(true);
     try {
-      if (spaceName.startsWith('spaces/nexus-')) {
+      if (spaceName.startsWith('spaces/quire-')) {
         // Fallback demo space messages
         setMessages(FALLBACK_ENTERPRISE_MESSAGES[spaceName] || []);
       } else {
@@ -253,7 +253,7 @@ export const GoogleChatView: React.FC<GoogleChatViewProps> = ({
       }
     } catch (err: any) {
       console.warn('Error loading space messages:', err);
-      setMessages(FALLBACK_ENTERPRISE_MESSAGES['spaces/nexus-arch-room'] || []);
+      setMessages(FALLBACK_ENTERPRISE_MESSAGES['spaces/quire-arch-room'] || []);
     } finally {
       setIsLoadingMessages(false);
     }
@@ -275,7 +275,7 @@ export const GoogleChatView: React.FC<GoogleChatViewProps> = ({
       onConfirm: async () => {
         setIsSending(true);
         try {
-          if (selectedSpaceName.startsWith('spaces/nexus-')) {
+          if (selectedSpaceName.startsWith('spaces/quire-')) {
             // Local update for preview spaces
             const newMsg: GoogleChatMessage = {
               name: `${selectedSpaceName}/messages/${Date.now()}`,
@@ -325,7 +325,7 @@ export const GoogleChatView: React.FC<GoogleChatViewProps> = ({
           console.error('Create space failed:', err);
           // If 404 or workspace error, create preview space and alert user
           const mockSpace: GoogleChatSpace = {
-            name: `spaces/nexus-${Date.now()}`,
+            name: `spaces/quire-${Date.now()}`,
             displayName: newSpaceName.trim(),
             type: 'ROOM',
             spaceType: 'SPACE',

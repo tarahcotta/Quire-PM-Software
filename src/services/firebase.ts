@@ -286,7 +286,7 @@ export const INITIAL_ACTIVITIES: WorkspaceActivity[] = [
     description: 'Security audit checklist synced to Google Sheets log',
     timestamp: new Date(Date.now() - 72 * 60 * 1000).toISOString(),
     workspaceName: 'Executive Operations',
-    actorName: 'Nexus Automator',
+    actorName: 'Quire Automator',
     severity: 'warning',
   },
 ];

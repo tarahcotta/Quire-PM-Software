@@ -38,7 +38,7 @@ const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 export const ENTERPRISE_HUBS: EnterpriseHub[] = [
   {
     id: 'hub_sf',
-    name: 'Nexus Global HQ & Core',
+    name: 'Quire Global HQ & Core',
     city: 'San Francisco',
     country: 'United States',
     type: 'hq',
