@@ -90,7 +90,7 @@ export const GoogleDocsView: React.FC<GoogleDocsViewProps> = ({
   // Centralized Auth state listener
   useEffect(() => {
     const unsub = subscribeToAuthState((user, hasToken) => {
-      const authed = hasToken || Boolean(user);
+      const authed = hasToken;
       setIsAuthenticated(authed);
       if (!authed) {
         setAuthError(null);

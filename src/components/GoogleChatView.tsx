@@ -165,7 +165,7 @@ export const GoogleChatView: React.FC<GoogleChatViewProps> = ({
   // Central auth state listener
   useEffect(() => {
     const unsub = subscribeToAuthState((user, hasToken) => {
-      const authed = hasToken || Boolean(user);
+      const authed = hasToken;
       setIsAuthenticated(authed);
       if (!authed) {
         setAuthError(null);

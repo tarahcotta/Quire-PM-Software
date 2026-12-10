@@ -106,7 +106,7 @@ export const GoogleDriveView: React.FC<GoogleDriveViewProps> = ({ onImportDocume
   // Monitor Auth State
   useEffect(() => {
     const unsubscribe = subscribeToAuthState((user, hasToken) => {
-      setIsAuthenticated(hasToken || Boolean(user));
+      setIsAuthenticated(hasToken);
     });
     return () => unsubscribe();
   }, []);

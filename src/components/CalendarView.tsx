@@ -118,7 +118,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   // Monitor Google Auth state
   useEffect(() => {
     const unsubscribe = subscribeToAuthState((user, hasToken) => {
-      setHasGoogleAuth(hasToken || Boolean(user));
+      setHasGoogleAuth(hasToken);
     });
     return () => unsubscribe();
   }, []);
