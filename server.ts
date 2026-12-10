@@ -33,56 +33,62 @@ async function startServer() {
   // Every /api route needs a valid Firebase ID token (Authorization: Bearer <token>).
   app.use('/api', requireAuth);
 
-  // Cloud SQL REST API routes
-  app.get('/api/workspaces', async (_req, res) => {
+  // Cloud SQL REST API routes. Each user only sees and changes their own rows;
+  // see src/db/repository.ts for how ownership is enforced.
+  const FORBIDDEN_MESSAGE = 'This id belongs to an item you do not own';
+
+  app.get('/api/workspaces', async (req: AuthRequest, res) => {
     try {
-      const data = await fetchAllWorkspaces();
+      const data = await fetchAllWorkspaces(req.user!.uid);
       res.json(data);
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to fetch workspaces' });
     }
   });
 
-  app.post('/api/workspaces', validateBody(workspaceSchema), async (req, res) => {
+  app.post('/api/workspaces', validateBody(workspaceSchema), async (req: AuthRequest, res) => {
     try {
-      const result = await upsertWorkspace(req.body);
-      res.json(result);
+      const result = await upsertWorkspace(req.user!.uid, req.body);
+      if (!result) return res.status(403).json({ error: FORBIDDEN_MESSAGE });
+      res.json([result]);
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to save workspace' });
     }
   });
 
-  app.get('/api/documents', async (_req, res) => {
+  app.get('/api/documents', async (req: AuthRequest, res) => {
     try {
-      const data = await fetchAllDocuments();
+      const data = await fetchAllDocuments(req.user!.uid);
       res.json(data);
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to fetch documents' });
     }
   });
 
-  app.post('/api/documents', validateBody(documentSchema), async (req, res) => {
+  app.post('/api/documents', validateBody(documentSchema), async (req: AuthRequest, res) => {
     try {
-      const result = await upsertDocument(req.body);
-      res.json(result);
+      const result = await upsertDocument(req.user!.uid, req.body);
+      if (!result) return res.status(403).json({ error: FORBIDDEN_MESSAGE });
+      res.json([result]);
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to save document' });
     }
   });
 
-  app.get('/api/calendar/events', async (_req, res) => {
+  app.get('/api/calendar/events', async (req: AuthRequest, res) => {
     try {
-      const data = await fetchAllCalendarEvents();
+      const data = await fetchAllCalendarEvents(req.user!.uid);
       res.json(data);
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to fetch calendar events' });
     }
   });
 
-  app.post('/api/calendar/events', validateBody(calendarEventSchema), checkEventRange, async (req, res) => {
+  app.post('/api/calendar/events', validateBody(calendarEventSchema), checkEventRange, async (req: AuthRequest, res) => {
     try {
-      const result = await upsertCalendarEvent(req.body);
-      res.json(result);
+      const result = await upsertCalendarEvent(req.user!.uid, req.body);
+      if (!result) return res.status(403).json({ error: FORBIDDEN_MESSAGE });
+      res.json([result]);
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to save calendar event' });
     }
