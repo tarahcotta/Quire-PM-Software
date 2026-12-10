@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { boolean, integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
 
 // Users table (Firebase Auth integration)
 export const users = pgTable('users', {
@@ -18,7 +18,10 @@ export const workspaces = pgTable('workspaces', {
   description: text('description'),
   region: text('region').notNull(),
   createdAt: text('created_at').notNull(),
-});
+  // Firebase uid of the creator, taken from the verified ID token. Null only on
+  // rows that existed before ownership was added; nobody can edit those via the API.
+  ownerUid: text('owner_uid'),
+}, (t) => [index('workspaces_owner_uid_idx').on(t.ownerUid)]);
 
 // Documents table
 export const documents = pgTable('documents', {
@@ -28,7 +31,8 @@ export const documents = pgTable('documents', {
   content: text('content').notNull(),
   author: text('author'),
   updatedAt: text('updated_at').notNull(),
-});
+  ownerUid: text('owner_uid'), // see workspaces.ownerUid
+}, (t) => [index('documents_owner_uid_idx').on(t.ownerUid)]);
 
 // Calendar Events table
 export const calendarEvents = pgTable('calendar_events', {
@@ -38,7 +42,8 @@ export const calendarEvents = pgTable('calendar_events', {
   endTime: text('end_time').notNull(),
   provider: text('provider').notNull(),
   location: text('location'),
-});
+  ownerUid: text('owner_uid'), // see workspaces.ownerUid
+}, (t) => [index('calendar_events_owner_uid_idx').on(t.ownerUid)]);
 
 // Workflows table
 export const workflows = pgTable('workflows', {
