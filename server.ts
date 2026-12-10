@@ -11,7 +11,7 @@ import {
   upsertCalendarEvent,
 } from './src/db/repository.ts';
 import { getOrCreateUser } from './src/db/users.ts';
-import { requireAuth, AuthRequest } from './src/middleware/auth.ts';
+import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import {
   validateBody,
   checkEventRange,

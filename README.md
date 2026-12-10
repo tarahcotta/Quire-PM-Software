@@ -50,20 +50,21 @@ firebase-applet-config.json   Firebase web app config
 
 ### Prerequisites
 
-- [Bun](https://bun.sh) 1.x, to install dependencies from the lockfile
-- Node.js 22.18 or later (the `start` script runs `server.ts` directly with Node)
+- Node.js 22.18 or later, with npm (the `start` script runs `server.ts` directly with Node)
 - A PostgreSQL database, if you want the `/api` routes to work
 - A Firebase project with Firestore and Authentication enabled
 
 ### Install
 
-Install with Bun from the committed lockfile:
+Install from the committed lockfile:
 
 ```bash
-bun install --frozen-lockfile
+npm ci
 ```
 
-`npm install` currently fails with a peer dependency conflict (`ERESOLVE`), so use Bun for now. Bun may report that it blocked some postinstall scripts. The app runs without them.
+Use `npm install` instead when you are adding or upgrading a dependency, and commit the updated `package-lock.json`. No `--legacy-peer-deps` flag is needed.
+
+If you prefer [Bun](https://bun.sh), `bun install --frozen-lockfile` also works from the committed `bun.lock`. Bun may report that it blocked some postinstall scripts. The app runs without them.
 
 ### Configure environment variables
 
@@ -95,7 +96,7 @@ The Firebase web config (project ID, auth domain, Firestore database ID) lives i
 ### Run in development
 
 ```bash
-bun run dev
+npm run dev
 ```
 
 This starts the Express server with Vite middleware and hot reload at <http://localhost:3000>.
@@ -103,8 +104,8 @@ This starts the Express server with Vite middleware and hot reload at <http://lo
 ### Build and run in production
 
 ```bash
-bun run build
-NODE_ENV=production bun run start
+npm run build
+NODE_ENV=production npm start
 ```
 
 `build` compiles the frontend into `dist/`, and `start` serves it with the Express server.
@@ -114,13 +115,13 @@ NODE_ENV=production bun run start
 The Drizzle schema is in `src/db/schema.ts` (tables: `users`, `workspaces`, `documents`, `calendar_events`, `workflows`). To push it to your database with Drizzle Kit, using the admin credentials above:
 
 ```bash
-bunx drizzle-kit push --config src/db/drizzle.config.ts
+npx drizzle-kit push --config src/db/drizzle.config.ts
 ```
 
 ### Type check
 
 ```bash
-bun run lint
+npm run lint
 ```
 
 This runs `tsc --noEmit`.
