@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Dialog } from './ui/Dialog';
 import {
   Contact,
   Plus,
@@ -921,553 +922,559 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
 
       {/* CREATE CONTACT MODAL */}
       {createModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          isOpen
+          onClose={() => setCreateModalOpen(false)}
+          labelledBy="contacts-create-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shrink-0">
-                  <UserCheck className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Add New Contact
-                </h3>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shrink-0">
+                <UserCheck className="w-4 h-4" />
               </div>
-              <button
-                type="button"
-                onClick={() => setCreateModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <h3 id="contacts-create-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Add New Contact
+              </h3>
             </div>
+            <button
+              type="button"
+              onClick={() => setCreateModalOpen(false)}
+              className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
 
-            <form onSubmit={handleInitiateCreate} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    First Name <span className="text-blue-600">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newGivenName}
-                    onChange={(e) => setNewGivenName(e.target.value)}
-                    placeholder="e.g. Rachel"
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Last Name
-                  </label>
-                  <input
-                    type="text"
-                    value={newFamilyName}
-                    onChange={(e) => setNewFamilyName(e.target.value)}
-                    placeholder="e.g. Green"
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              </div>
-
+          <form onSubmit={handleInitiateCreate} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Email Address <span className="text-blue-600">*</span>
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="rachel.green@quire.corp"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Phone Number
+                  First Name <span className="text-blue-600">*</span>
                 </label>
                 <input
                   type="text"
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="+1 (555) 345-6789"
+                  required
+                  value={newGivenName}
+                  onChange={(e) => setNewGivenName(e.target.value)}
+                  placeholder="e.g. Rachel"
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Last Name
+                </label>
+                <input
+                  type="text"
+                  value={newFamilyName}
+                  onChange={(e) => setNewFamilyName(e.target.value)}
+                  placeholder="e.g. Green"
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Email Address <span className="text-blue-600">*</span>
+              </label>
+              <input
+                type="email"
+                required
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                placeholder="rachel.green@quire.corp"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Phone Number
+              </label>
+              <input
+                type="text"
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+                placeholder="+1 (555) 345-6789"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Job Title
+                </label>
+                <input
+                  type="text"
+                  value={newJobTitle}
+                  onChange={(e) => setNewJobTitle(e.target.value)}
+                  placeholder="e.g. SRE Tech Lead"
                   className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Job Title
-                  </label>
-                  <input
-                    type="text"
-                    value={newJobTitle}
-                    onChange={(e) => setNewJobTitle(e.target.value)}
-                    placeholder="e.g. SRE Tech Lead"
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Department
-                  </label>
-                  <select
-                    value={newDepartment}
-                    onChange={(e) => setNewDepartment(e.target.value)}
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="Global Infrastructure">Global Infrastructure</option>
-                    <option value="Platform Engineering">Platform Engineering</option>
-                    <option value="Security & Compliance">Security & Compliance</option>
-                    <option value="Executive Operations">Executive Operations</option>
-                  </select>
-                </div>
-              </div>
-
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Workspace Association
+                  Department
                 </label>
                 <select
-                  value={newWorkspace}
-                  onChange={(e) => setNewWorkspace(e.target.value)}
+                  value={newDepartment}
+                  onChange={(e) => setNewDepartment(e.target.value)}
                   className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="Global Cloud Architecture">Global Cloud Architecture</option>
-                  <option value="Core Platform Engineering">Core Platform Engineering</option>
-                  <option value="European Operations Hub">European Operations Hub</option>
-                  {workspaces.map((w) => (
-                    <option key={w.id} value={w.name}>
-                      {w.name}
-                    </option>
-                  ))}
+                  <option value="Global Infrastructure">Global Infrastructure</option>
+                  <option value="Platform Engineering">Platform Engineering</option>
+                  <option value="Security & Compliance">Security & Compliance</option>
+                  <option value="Executive Operations">Executive Operations</option>
                 </select>
               </div>
+            </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Workspace Association
+              </label>
+              <select
+                value={newWorkspace}
+                onChange={(e) => setNewWorkspace(e.target.value)}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="Global Cloud Architecture">Global Cloud Architecture</option>
+                <option value="Core Platform Engineering">Core Platform Engineering</option>
+                <option value="European Operations Hub">European Operations Hub</option>
+                {workspaces.map((w) => (
+                  <option key={w.id} value={w.name}>
+                    {w.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setCreateModalOpen(false)}
+                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm"
+              >
+                Proceed to Review
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+
+      {/* CONFIRM CREATE MODAL (MANDATORY USER CONFIRMATION) */}
+      {confirmCreateOpen && (
+        <Dialog
+          isOpen
+          onClose={() => setConfirmCreateOpen(false)}
+          labelledBy="contacts-confirm-create-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 id="contacts-confirm-create-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Confirm Contact Creation
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Explicit approval required for Google Contacts creation.
+              </p>
+            </div>
+          </div>
+
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                Contact Name:
+              </span>
+              <span className="font-bold text-slate-900 dark:text-white">
+                {newGivenName} {newFamilyName}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                Email & Role:
+              </span>
+              <span className="text-blue-700 dark:text-blue-300 font-medium">
+                {newEmail} • {newJobTitle || 'Team Member'} ({newDepartment})
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmCreateOpen(false)}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isCreating}
+              onClick={handleExecuteCreate}
+              className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm"
+            >
+              {isCreating ? 'Saving Contact...' : 'Confirm & Create'}
+            </button>
+          </div>
+        </Dialog>
+      )}
+
+      {/* CONFIRM DELETE MODAL (MANDATORY USER CONFIRMATION) */}
+      {confirmDeleteOpen && contactToDelete && (
+        <Dialog
+          isOpen
+          onClose={() => {
+            setConfirmDeleteOpen(false);
+            setContactToDelete(null);
+          }}
+          labelledBy="contacts-confirm-delete-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <Trash2 className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 id="contacts-confirm-delete-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Confirm Contact Deletion
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Are you sure you want to delete this contact from your address book?
+              </p>
+            </div>
+          </div>
+
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+            <span className="font-bold text-slate-900 dark:text-white block">
+              {contactToDelete.names?.[0]?.displayName || 'Contact'}
+            </span>
+            <p className="text-slate-600 dark:text-slate-400 text-[11px]">
+              {contactToDelete.emailAddresses?.[0]?.value} •{' '}
+              {contactToDelete.organizations?.[0]?.title}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmDeleteOpen(false);
+                setContactToDelete(null);
+              }}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={handleExecuteDelete}
+              className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-sm"
+            >
+              {isDeleting ? 'Deleting...' : 'Confirm & Delete'}
+            </button>
+          </div>
+        </Dialog>
+      )}
+
+      {/* IN-APP SEND EMAIL MODAL */}
+      {emailModalOpen && (
+        <Dialog
+          isOpen
+          onClose={() => setEmailModalOpen(false)}
+          labelledBy="send-email-modal-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-xl p-6 space-y-4 animate-scale-in max-h-[90vh] flex flex-col overflow-hidden"
+        >
+          {/* Modal Header */}
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-rose-600 flex items-center justify-center text-white shrink-0 shadow-xs">
+                <Mail className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 id="send-email-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
+                  Send Email via Gmail API
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Dispatch an email directly to <span className="font-semibold text-slate-700 dark:text-slate-200">{emailToName || emailTo}</span> from inside the app.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setEmailModalOpen(false)}
+              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              aria-label="Close modal"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Error Banner */}
+          {emailError && (
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-start gap-2" role="alert">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
+              <div className="flex-1">
+                <span className="font-semibold">Unable to dispatch email:</span> {emailError}
+                {!isAuthenticated && (
+                  <div className="mt-2">
+                    <button
+                      type="button"
+                      onClick={handleSignIn}
+                      className="px-2.5 py-1 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-md shadow-2xs"
+                    >
+                      Sign in with Google to Authenticate
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Compose Form */}
+          <form onSubmit={handleInitiateSend} className="space-y-3.5 flex-1 overflow-y-auto pr-1">
+            {/* To field */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="email-to-field" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  To <span className="text-rose-500">*</span>
+                </label>
                 <button
                   type="button"
-                  onClick={() => setCreateModalOpen(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                  onClick={() => setShowCcBcc(!showCcBcc)}
+                  className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 hover:underline"
+                >
+                  {showCcBcc ? 'Hide Cc / Bcc' : '+ Add Cc / Bcc'}
+                </button>
+              </div>
+              <input
+                id="email-to-field"
+                type="email"
+                required
+                value={emailTo}
+                onChange={(e) => setEmailTo(e.target.value)}
+                placeholder="recipient@example.com"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
+              />
+            </div>
+
+            {/* CC & BCC Fields */}
+            {showCcBcc && (
+              <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 rounded-xl animate-fade-in">
+                <div>
+                  <label htmlFor="email-cc-field" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Cc
+                  </label>
+                  <input
+                    id="email-cc-field"
+                    type="text"
+                    value={emailCc}
+                    onChange={(e) => setEmailCc(e.target.value)}
+                    placeholder="team@quire.corp"
+                    className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="email-bcc-field" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Bcc
+                  </label>
+                  <input
+                    id="email-bcc-field"
+                    type="text"
+                    value={emailBcc}
+                    onChange={(e) => setEmailBcc(e.target.value)}
+                    placeholder="audit-archive@quire.corp"
+                    className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Subject */}
+            <div>
+              <label htmlFor="email-subject-field" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Subject <span className="text-rose-500">*</span>
+              </label>
+              <input
+                id="email-subject-field"
+                type="text"
+                required
+                value={emailSubject}
+                onChange={(e) => setEmailSubject(e.target.value)}
+                placeholder="Subject line..."
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+              />
+            </div>
+
+            {/* Quick Template Presets */}
+            <div className="space-y-1">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-amber-500" />
+                <span>Quick Templates:</span>
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleApplyEmailTemplate('status')}
+                  className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
+                >
+                  Status Update
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleApplyEmailTemplate('review')}
+                  className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
+                >
+                  Review Request
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleApplyEmailTemplate('followup')}
+                  className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
+                >
+                  Action Items Follow-up
+                </button>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div>
+              <label htmlFor="email-body-field" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Message Body
+              </label>
+              <textarea
+                id="email-body-field"
+                rows={5}
+                value={emailBody}
+                onChange={(e) => setEmailBody(e.target.value)}
+                placeholder="Write your email message..."
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500 font-sans"
+              />
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                {emailBody.length} characters
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEmailModalOpen(false)}
+                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm"
+                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                 >
-                  Proceed to Review
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Review & Send</span>
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* CONFIRM CREATE MODAL (MANDATORY USER CONFIRMATION) */}
-      {confirmCreateOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Confirm Contact Creation
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Explicit approval required for Google Contacts creation.
-                </p>
-              </div>
             </div>
-
-            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  Contact Name:
-                </span>
-                <span className="font-bold text-slate-900 dark:text-white">
-                  {newGivenName} {newFamilyName}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  Email & Role:
-                </span>
-                <span className="text-blue-700 dark:text-blue-300 font-medium">
-                  {newEmail} • {newJobTitle || 'Team Member'} ({newDepartment})
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmCreateOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isCreating}
-                onClick={handleExecuteCreate}
-                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm"
-              >
-                {isCreating ? 'Saving Contact...' : 'Confirm & Create'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* CONFIRM DELETE MODAL (MANDATORY USER CONFIRMATION) */}
-      {confirmDeleteOpen && contactToDelete && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 flex items-center justify-center shrink-0">
-                <Trash2 className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Confirm Contact Deletion
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Are you sure you want to delete this contact from your address book?
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
-              <span className="font-bold text-slate-900 dark:text-white block">
-                {contactToDelete.names?.[0]?.displayName || 'Contact'}
-              </span>
-              <p className="text-slate-600 dark:text-slate-400 text-[11px]">
-                {contactToDelete.emailAddresses?.[0]?.value} •{' '}
-                {contactToDelete.organizations?.[0]?.title}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmDeleteOpen(false);
-                  setContactToDelete(null);
-                }}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={handleExecuteDelete}
-                className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-sm"
-              >
-                {isDeleting ? 'Deleting...' : 'Confirm & Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* IN-APP SEND EMAIL MODAL */}
-      {emailModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="send-email-modal-title"
-        >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-xl p-6 space-y-4 animate-scale-in max-h-[90vh] flex flex-col overflow-hidden">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-rose-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 id="send-email-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
-                    Send Email via Gmail API
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Dispatch an email directly to <span className="font-semibold text-slate-700 dark:text-slate-200">{emailToName || emailTo}</span> from inside the app.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEmailModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-                aria-label="Close modal"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Error Banner */}
-            {emailError && (
-              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-start gap-2" role="alert">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
-                <div className="flex-1">
-                  <span className="font-semibold">Unable to dispatch email:</span> {emailError}
-                  {!isAuthenticated && (
-                    <div className="mt-2">
-                      <button
-                        type="button"
-                        onClick={handleSignIn}
-                        className="px-2.5 py-1 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-md shadow-2xs"
-                      >
-                        Sign in with Google to Authenticate
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Compose Form */}
-            <form onSubmit={handleInitiateSend} className="space-y-3.5 flex-1 overflow-y-auto pr-1">
-              {/* To field */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label htmlFor="email-to-field" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    To <span className="text-rose-500">*</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowCcBcc(!showCcBcc)}
-                    className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 hover:underline"
-                  >
-                    {showCcBcc ? 'Hide Cc / Bcc' : '+ Add Cc / Bcc'}
-                  </button>
-                </div>
-                <input
-                  id="email-to-field"
-                  type="email"
-                  required
-                  value={emailTo}
-                  onChange={(e) => setEmailTo(e.target.value)}
-                  placeholder="recipient@example.com"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
-                />
-              </div>
-
-              {/* CC & BCC Fields */}
-              {showCcBcc && (
-                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 rounded-xl animate-fade-in">
-                  <div>
-                    <label htmlFor="email-cc-field" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Cc
-                    </label>
-                    <input
-                      id="email-cc-field"
-                      type="text"
-                      value={emailCc}
-                      onChange={(e) => setEmailCc(e.target.value)}
-                      placeholder="team@quire.corp"
-                      className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="email-bcc-field" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Bcc
-                    </label>
-                    <input
-                      id="email-bcc-field"
-                      type="text"
-                      value={emailBcc}
-                      onChange={(e) => setEmailBcc(e.target.value)}
-                      placeholder="audit-archive@quire.corp"
-                      className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Subject */}
-              <div>
-                <label htmlFor="email-subject-field" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Subject <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="email-subject-field"
-                  type="text"
-                  required
-                  value={emailSubject}
-                  onChange={(e) => setEmailSubject(e.target.value)}
-                  placeholder="Subject line..."
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
-                />
-              </div>
-
-              {/* Quick Template Presets */}
-              <div className="space-y-1">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-amber-500" />
-                  <span>Quick Templates:</span>
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleApplyEmailTemplate('status')}
-                    className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    Status Update
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyEmailTemplate('review')}
-                    className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    Review Request
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyEmailTemplate('followup')}
-                    className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
-                  >
-                    Action Items Follow-up
-                  </button>
-                </div>
-              </div>
-
-              {/* Body */}
-              <div>
-                <label htmlFor="email-body-field" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Message Body
-                </label>
-                <textarea
-                  id="email-body-field"
-                  rows={5}
-                  value={emailBody}
-                  onChange={(e) => setEmailBody(e.target.value)}
-                  placeholder="Write your email message..."
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500 font-sans"
-                />
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                  {emailBody.length} characters
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEmailModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Review & Send</span>
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Dialog>
       )}
 
       {/* MANDATORY CONFIRMATION MODAL BEFORE SENDING EMAIL (PER WORKSPACE INTEGRATION SKILL) */}
       {confirmSendOpen && (
-        <div
-          className="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-send-email-title"
+        <Dialog
+          isOpen
+          onClose={() => setConfirmSendOpen(false)}
+          labelledBy="confirm-send-email-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-                <Send className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 id="confirm-send-email-title" className="text-base font-bold text-slate-900 dark:text-white">
-                  Confirm Email Dispatch
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Please confirm sending this email on behalf of your Google Workspace account.
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <Send className="w-5 h-5" />
             </div>
-
-            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 uppercase text-[10px] font-semibold">Recipient</span>
-                <span className="font-mono text-slate-900 dark:text-white font-semibold">{emailTo}</span>
-              </div>
-              {emailCc && (
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-400 uppercase text-[10px] font-semibold">Cc</span>
-                  <span className="font-mono text-slate-700 dark:text-slate-300">{emailCc}</span>
-                </div>
-              )}
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 uppercase text-[10px] font-semibold">Subject</span>
-                <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[220px]">{emailSubject}</span>
-              </div>
-              <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
-                <span className="text-slate-400 uppercase text-[10px] font-semibold block mb-1">Message Preview</span>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-3 italic">
-                  &ldquo;{emailBody}&rdquo;
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmSendOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                Back to Editing
-              </button>
-              <button
-                type="button"
-                disabled={isSendingEmail}
-                onClick={handleExecuteSend}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-sm disabled:opacity-50"
-              >
-                {isSendingEmail ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Sending...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Confirm & Send Now</span>
-                  </>
-                )}
-              </button>
+            <div>
+              <h3 id="confirm-send-email-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Confirm Email Dispatch
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Please confirm sending this email on behalf of your Google Workspace account.
+              </p>
             </div>
           </div>
-        </div>
+
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400 uppercase text-[10px] font-semibold">Recipient</span>
+              <span className="font-mono text-slate-900 dark:text-white font-semibold">{emailTo}</span>
+            </div>
+            {emailCc && (
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400 uppercase text-[10px] font-semibold">Cc</span>
+                <span className="font-mono text-slate-700 dark:text-slate-300">{emailCc}</span>
+              </div>
+            )}
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400 uppercase text-[10px] font-semibold">Subject</span>
+              <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[220px]">{emailSubject}</span>
+            </div>
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
+              <span className="text-slate-400 uppercase text-[10px] font-semibold block mb-1">Message Preview</span>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-3 italic">
+                &ldquo;{emailBody}&rdquo;
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmSendOpen(false)}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Back to Editing
+            </button>
+            <button
+              type="button"
+              disabled={isSendingEmail}
+              onClick={handleExecuteSend}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-sm disabled:opacity-50"
+            >
+              {isSendingEmail ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Sending...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Confirm & Send Now</span>
+                </>
+              )}
+            </button>
+          </div>
+        </Dialog>
       )}
     </div>
   );

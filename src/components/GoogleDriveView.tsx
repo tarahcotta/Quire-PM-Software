@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useId } from 'react';
+import { Dialog } from './ui/Dialog';
 import {
   Folder,
   FileText,
@@ -836,281 +837,285 @@ export const GoogleDriveView: React.FC<GoogleDriveViewProps> = ({ onImportDocume
           Create New Folder Dialog
           ========================================================= */}
       {newFolderOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+        <Dialog
+          isOpen
+          onClose={() => setNewFolderOpen(false)}
+          labelledBy="drive-new-folder-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Folder className="w-4 h-4 text-amber-500" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">New Folder</h3>
-              </div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Folder className="w-4 h-4 text-amber-500" />
+              <h3 id="drive-new-folder-title" className="text-sm font-bold text-slate-900 dark:text-white">New Folder</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNewFolderOpen(false)}
+              className="p-1 text-slate-400 hover:text-slate-600"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <form onSubmit={handleCreateFolder} className="space-y-4">
+            <div>
+              <label htmlFor={folderInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Folder Name
+              </label>
+              <input
+                id={folderInputId}
+                type="text"
+                required
+                placeholder="e.g. Architecture Specifications"
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setNewFolderOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600"
+                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 rounded-lg"
               >
-                <X className="w-4 h-4" />
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isOperating}
+                className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm"
+              >
+                Create Folder
               </button>
             </div>
-
-            <form onSubmit={handleCreateFolder} className="space-y-4">
-              <div>
-                <label htmlFor={folderInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Folder Name
-                </label>
-                <input
-                  id={folderInputId}
-                  type="text"
-                  required
-                  placeholder="e.g. Architecture Specifications"
-                  value={newFolderName}
-                  onChange={(e) => setNewFolderName(e.target.value)}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setNewFolderOpen(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isOperating}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm"
-                >
-                  Create Folder
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Dialog>
       )}
 
       {/* =========================================================
           Upload / Create Document Modal
           ========================================================= */}
       {newFileOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+        <Dialog
+          isOpen
+          onClose={() => setNewFileOpen(false)}
+          labelledBy="drive-new-file-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-xl flex flex-col max-h-[90vh] overflow-hidden animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-xl flex flex-col max-h-[90vh] overflow-hidden animate-scale-in">
-            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/60">
-              <div className="flex items-center gap-2">
-                <Upload className="w-4 h-4 text-indigo-600" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Upload Document to Google Drive
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setNewFileOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
+          <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/60">
+            <div className="flex items-center gap-2">
+              <Upload className="w-4 h-4 text-indigo-600" />
+              <h3 id="drive-new-file-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                Upload Document to Google Drive
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNewFileOpen(false)}
+              className="p-1 text-slate-400 hover:text-slate-600"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <form onSubmit={handlePromptCreateFile} className="flex-1 flex flex-col p-5 space-y-3.5 overflow-y-auto">
+            <div>
+              <label htmlFor={fileNameInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                File Name <span className="text-indigo-600">*</span>
+              </label>
+              <input
+                id={fileNameInputId}
+                type="text"
+                required
+                placeholder="e.g. System_Design_2026.md"
+                value={newFileName}
+                onChange={(e) => setNewFileName(e.target.value)}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
             </div>
 
-            <form onSubmit={handlePromptCreateFile} className="flex-1 flex flex-col p-5 space-y-3.5 overflow-y-auto">
-              <div>
-                <label htmlFor={fileNameInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  File Name <span className="text-indigo-600">*</span>
-                </label>
-                <input
-                  id={fileNameInputId}
-                  type="text"
-                  required
-                  placeholder="e.g. System_Design_2026.md"
-                  value={newFileName}
-                  onChange={(e) => setNewFileName(e.target.value)}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
+            <div className="flex-1 flex flex-col">
+              <label htmlFor={fileContentInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                File Contents
+              </label>
+              <textarea
+                id={fileContentInputId}
+                rows={8}
+                placeholder="Enter markdown or text content to store in Google Drive..."
+                value={newFileContent}
+                onChange={(e) => setNewFileContent(e.target.value)}
+                className="flex-1 w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed font-mono"
+              />
+            </div>
 
-              <div className="flex-1 flex flex-col">
-                <label htmlFor={fileContentInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  File Contents
-                </label>
-                <textarea
-                  id={fileContentInputId}
-                  rows={8}
-                  placeholder="Enter markdown or text content to store in Google Drive..."
-                  value={newFileContent}
-                  onChange={(e) => setNewFileContent(e.target.value)}
-                  className="flex-1 w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed font-mono"
-                />
-              </div>
+            <div className="pt-2 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
+              <span className="text-[11px] text-slate-400">
+                Target folder: {folderStack[folderStack.length - 1].name}
+              </span>
 
-              <div className="pt-2 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
-                <span className="text-[11px] text-slate-400">
-                  Target folder: {folderStack[folderStack.length - 1].name}
-                </span>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setNewFileOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 rounded-lg"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm"
-                  >
-                    Upload File
-                  </button>
-                </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNewFileOpen(false)}
+                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm"
+                >
+                  Upload File
+                </button>
               </div>
-            </form>
-          </div>
-        </div>
+            </div>
+          </form>
+        </Dialog>
       )}
 
       {/* =========================================================
           MANDATORY CONFIRMATION MODAL: Upload to Google Drive
           ========================================================= */}
       {confirmCreateOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+        <Dialog
+          isOpen
+          onClose={() => setConfirmCreateOpen(false)}
+          labelledBy="drive-confirm-create-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                <Upload className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Confirm Google Drive Upload
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  This action will create a new file in your connected Google Drive storage.
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <Upload className="w-5 h-5" />
             </div>
-
-            <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3.5 space-y-2 border border-slate-200 dark:border-slate-700/60 text-xs">
-              <div>
-                <span className="text-slate-400 font-medium">File Name: </span>
-                <span className="font-semibold text-slate-900 dark:text-white">{newFileName}</span>
-              </div>
-              <div>
-                <span className="text-slate-400 font-medium">Destination: </span>
-                <span className="text-slate-700 dark:text-slate-300">
-                  {folderStack[folderStack.length - 1].name}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400 font-medium">Size: </span>
-                <span className="font-mono text-slate-700 dark:text-slate-300">
-                  {newFileContent.length} bytes
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmCreateOpen(false)}
-                disabled={isOperating}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleExecuteCreateFile}
-                disabled={isOperating}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm disabled:opacity-50"
-              >
-                {isOperating ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Uploading...</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Confirm & Upload</span>
-                  </>
-                )}
-              </button>
+            <div>
+              <h3 id="drive-confirm-create-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                Confirm Google Drive Upload
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                This action will create a new file in your connected Google Drive storage.
+              </p>
             </div>
           </div>
-        </div>
+
+          <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3.5 space-y-2 border border-slate-200 dark:border-slate-700/60 text-xs">
+            <div>
+              <span className="text-slate-400 font-medium">File Name: </span>
+              <span className="font-semibold text-slate-900 dark:text-white">{newFileName}</span>
+            </div>
+            <div>
+              <span className="text-slate-400 font-medium">Destination: </span>
+              <span className="text-slate-700 dark:text-slate-300">
+                {folderStack[folderStack.length - 1].name}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-400 font-medium">Size: </span>
+              <span className="font-mono text-slate-700 dark:text-slate-300">
+                {newFileContent.length} bytes
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmCreateOpen(false)}
+              disabled={isOperating}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleExecuteCreateFile}
+              disabled={isOperating}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm disabled:opacity-50"
+            >
+              {isOperating ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Uploading...</span>
+                </>
+              ) : (
+                <>
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Confirm & Upload</span>
+                </>
+              )}
+            </button>
+          </div>
+        </Dialog>
       )}
 
       {/* =========================================================
           MANDATORY CONFIRMATION MODAL: Trash Google Drive File
           ========================================================= */}
       {confirmTrashOpen && selectedFile && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+        <Dialog
+          isOpen
+          onClose={() => setConfirmTrashOpen(false)}
+          labelledBy="drive-confirm-trash-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Move to Google Drive Trash?
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  This item will be moved to your Google Drive Trash folder.
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5" />
             </div>
-
-            <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-200 dark:border-slate-700/60 text-xs">
-              <div className="font-semibold text-slate-900 dark:text-white">{selectedFile.name}</div>
-              <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                Type: {selectedFile.mimeType}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmTrashOpen(false)}
-                disabled={isOperating}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleExecuteTrash}
-                disabled={isOperating}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-sm disabled:opacity-50"
-              >
-                {isOperating ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Trashing...</span>
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Move to Trash</span>
-                  </>
-                )}
-              </button>
+            <div>
+              <h3 id="drive-confirm-trash-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                Move to Google Drive Trash?
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                This item will be moved to your Google Drive Trash folder.
+              </p>
             </div>
           </div>
-        </div>
+
+          <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-200 dark:border-slate-700/60 text-xs">
+            <div className="font-semibold text-slate-900 dark:text-white">{selectedFile.name}</div>
+            <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+              Type: {selectedFile.mimeType}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmTrashOpen(false)}
+              disabled={isOperating}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleExecuteTrash}
+              disabled={isOperating}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-sm disabled:opacity-50"
+            >
+              {isOperating ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Trashing...</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Move to Trash</span>
+                </>
+              )}
+            </button>
+          </div>
+        </Dialog>
       )}
     </div>
   );

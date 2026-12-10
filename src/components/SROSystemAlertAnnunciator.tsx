@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
+import { Dialog } from './ui/Dialog';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -359,190 +360,185 @@ export const SROSystemAlertAnnunciator: React.FC<SROSystemAlertAnnunciatorProps>
 
       {/* 3. SRO Annunciator History Drawer */}
       {isHistoryDrawerOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="SRO Annunciator Log Drawer"
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex justify-end animate-fade-in text-slate-900 dark:text-white"
-          onClick={() => setIsHistoryDrawerOpen(false)}
+        <Dialog
+          isOpen
+          onClose={() => setIsHistoryDrawerOpen(false)}
+          ariaLabel="SRO Annunciator Log Drawer"
+          overlayClassName="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex justify-end animate-fade-in text-slate-900 dark:text-white"
+          className="w-full max-w-md bg-white dark:bg-slate-900 h-full shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col animate-slide-in"
         >
-          <div
-            className="w-full max-w-md bg-white dark:bg-slate-900 h-full shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col animate-slide-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Drawer Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-400 flex items-center justify-center">
-                  <Radio className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase font-mono tracking-wider">
-                    SRO Annunciator Feed
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Real-time supervisory events across all Aurora powerhouse stations
-                  </p>
-                </div>
+          {/* Drawer Header */}
+          <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-400 flex items-center justify-center">
+                <Radio className="w-4 h-4" />
               </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase font-mono tracking-wider">
+                  SRO Annunciator Feed
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Real-time supervisory events across all Aurora powerhouse stations
+                </p>
+              </div>
+            </div>
 
-              <div className="flex items-center gap-2">
-                {unacknowledgedList.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={onAcknowledgeAll}
-                    className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
-                  >
-                    Acknowledge All
-                  </button>
-                )}
+            <div className="flex items-center gap-2">
+              {unacknowledgedList.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setIsHistoryDrawerOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg"
-                  aria-label="Close annunciator drawer"
+                  onClick={onAcknowledgeAll}
+                  className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
                 >
-                  <X className="w-5 h-5" />
+                  Acknowledge All
                 </button>
-              </div>
-            </div>
-
-            {/* Simulation Helpers Bar */}
-            {onSimulateRemoteOverride && (
-              <div className="p-3 bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 space-y-1.5 text-xs font-mono">
-                <div className="flex items-center justify-between text-[11px] text-slate-500">
-                  <span className="flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                    <span>Multi-Station Simulation Tools:</span>
-                  </span>
-                  <span className="text-[10px]">Tests Real-Time UI Broadcast</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onSimulateRemoteOverride('OVERRIDE_ENGAGED')}
-                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition-colors flex items-center justify-center gap-1 shadow-2xs"
-                  >
-                    <Unlock className="w-3 h-3" />
-                    <span>Engage Remote Bypass</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onSimulateRemoteOverride('OVERRIDE_DEACTIVATED')}
-                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors flex items-center justify-center gap-1 shadow-2xs"
-                  >
-                    <Lock className="w-3 h-3" />
-                    <span>Restore Remote Lock</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Notifications Feed */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {notifications.length === 0 ? (
-                <div className="py-16 text-center text-slate-400 space-y-2">
-                  <ShieldCheck className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Annunciator Channel Quiet
-                  </p>
-                  <p className="text-[11px] text-slate-400">
-                    No SRO operational overrides have been broadcast during this monitoring session.
-                  </p>
-                </div>
-              ) : (
-                notifications.map((item) => {
-                  const ev = item.event;
-                  const isEngaged = ev.action === 'OVERRIDE_ENGAGED';
-                  const dateStr = new Date(ev.timestamp).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                  });
-
-                  return (
-                    <div
-                      key={item.id}
-                      className={`p-3.5 rounded-xl border text-xs transition-all ${
-                        !item.acknowledged
-                          ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 shadow-sm'
-                          : 'bg-white dark:bg-slate-850/80 border-slate-200 dark:border-slate-800'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between pb-1.5">
-                        <div className="flex items-center gap-1.5">
-                          {isEngaged ? (
-                            <Unlock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                          ) : (
-                            <Lock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          )}
-                          <span className="font-bold text-slate-900 dark:text-white font-mono text-[11px]">
-                            {isEngaged ? 'BYPASS ENGAGED' : 'LOCK RESTORED'}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          {renderStateBadge(ev.plantState)}
-                          <span className="text-[10px] font-mono text-slate-400">{dateStr}</span>
-                        </div>
-                      </div>
-
-                      <div className="mt-1 font-semibold text-slate-800 dark:text-slate-200">
-                        {ev.operatorName} <span className="font-mono text-amber-600 dark:text-amber-400 text-[10.5px]">({ev.badgeId})</span>
-                      </div>
-
-                      <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2">
-                        {ev.justification}
-                      </p>
-
-                      <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
-                        <span className="font-mono text-[10px] text-slate-400">
-                          {ev.workOrderRef || ev.id}
-                        </span>
-
-                        <div className="flex items-center gap-1.5">
-                          {!item.acknowledged && (
-                            <button
-                              type="button"
-                              onClick={() => onAcknowledge(item.id)}
-                              className="px-2 py-0.5 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
-                            >
-                              Acknowledge
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsHistoryDrawerOpen(false);
-                              onInspectEvent(ev);
-                            }}
-                            className="px-2 py-0.5 text-[10.5px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
-                          >
-                            Certificate
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
               )}
-            </div>
-
-            {/* Drawer Footer */}
-            <div className="p-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-500">
-              <span>NUREG-0700 §4 Annunciation Ledger</span>
               <button
                 type="button"
-                onClick={() => {
-                  setIsHistoryDrawerOpen(false);
-                  onNavigateToLog();
-                }}
-                className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+                onClick={() => setIsHistoryDrawerOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg"
+                aria-label="Close annunciator drawer"
               >
-                Open SRO Log ➔
+                <X className="w-5 h-5" />
               </button>
             </div>
           </div>
-        </div>
+
+          {/* Simulation Helpers Bar */}
+          {onSimulateRemoteOverride && (
+            <div className="p-3 bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 space-y-1.5 text-xs font-mono">
+              <div className="flex items-center justify-between text-[11px] text-slate-500">
+                <span className="flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Multi-Station Simulation Tools:</span>
+                </span>
+                <span className="text-[10px]">Tests Real-Time UI Broadcast</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onSimulateRemoteOverride('OVERRIDE_ENGAGED')}
+                  className="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition-colors flex items-center justify-center gap-1 shadow-2xs"
+                >
+                  <Unlock className="w-3 h-3" />
+                  <span>Engage Remote Bypass</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSimulateRemoteOverride('OVERRIDE_DEACTIVATED')}
+                  className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors flex items-center justify-center gap-1 shadow-2xs"
+                >
+                  <Lock className="w-3 h-3" />
+                  <span>Restore Remote Lock</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Notifications Feed */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {notifications.length === 0 ? (
+              <div className="py-16 text-center text-slate-400 space-y-2">
+                <ShieldCheck className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Annunciator Channel Quiet
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  No SRO operational overrides have been broadcast during this monitoring session.
+                </p>
+              </div>
+            ) : (
+              notifications.map((item) => {
+                const ev = item.event;
+                const isEngaged = ev.action === 'OVERRIDE_ENGAGED';
+                const dateStr = new Date(ev.timestamp).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                });
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`p-3.5 rounded-xl border text-xs transition-all ${
+                      !item.acknowledged
+                        ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 shadow-sm'
+                        : 'bg-white dark:bg-slate-850/80 border-slate-200 dark:border-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between pb-1.5">
+                      <div className="flex items-center gap-1.5">
+                        {isEngaged ? (
+                          <Unlock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                        ) : (
+                          <Lock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        )}
+                        <span className="font-bold text-slate-900 dark:text-white font-mono text-[11px]">
+                          {isEngaged ? 'BYPASS ENGAGED' : 'LOCK RESTORED'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {renderStateBadge(ev.plantState)}
+                        <span className="text-[10px] font-mono text-slate-400">{dateStr}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-1 font-semibold text-slate-800 dark:text-slate-200">
+                      {ev.operatorName} <span className="font-mono text-amber-600 dark:text-amber-400 text-[10.5px]">({ev.badgeId})</span>
+                    </div>
+
+                    <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2">
+                      {ev.justification}
+                    </p>
+
+                    <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {ev.workOrderRef || ev.id}
+                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        {!item.acknowledged && (
+                          <button
+                            type="button"
+                            onClick={() => onAcknowledge(item.id)}
+                            className="px-2 py-0.5 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                          >
+                            Acknowledge
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsHistoryDrawerOpen(false);
+                            onInspectEvent(ev);
+                          }}
+                          className="px-2 py-0.5 text-[10.5px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                        >
+                          Certificate
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Drawer Footer */}
+          <div className="p-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-500">
+            <span>NUREG-0700 §4 Annunciation Ledger</span>
+            <button
+              type="button"
+              onClick={() => {
+                setIsHistoryDrawerOpen(false);
+                onNavigateToLog();
+              }}
+              className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+            >
+              Open SRO Log ➔
+            </button>
+          </div>
+        </Dialog>
       )}
     </>
   );

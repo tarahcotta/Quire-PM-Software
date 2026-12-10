@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useId } from 'react';
+import { Dialog } from './ui/Dialog';
 import {
   Calendar as CalendarIcon,
   Clock,
@@ -121,19 +122,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     });
     return () => unsubscribe();
   }, []);
-
-  // Keyboard shortcut for modals
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (showGoogleCreateConfirm) setShowGoogleCreateConfirm(false);
-        else if (showDeleteConfirm) setShowDeleteConfirm(null);
-        else if (showAddModal) handleCloseModal();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showAddModal, showGoogleCreateConfirm, showDeleteConfirm]);
 
   // Connect Google Account if not yet authenticated
   const handleConnectGoogle = async () => {
@@ -580,311 +568,311 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           Schedule Event Modal
           ========================================================= */}
       {showAddModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="calendar-modal-title"
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+        <Dialog
+          isOpen
+          onClose={handleCloseModal}
+          labelledBy="calendar-modal-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 my-8 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 my-8 animate-scale-in">
-            <div className="flex items-center justify-between">
-              <h2 id="calendar-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
-                Schedule Calendar Event
-              </h2>
+          <div className="flex items-center justify-between">
+            <h2 id="calendar-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
+              Schedule Calendar Event
+            </h2>
+            <button
+              type="button"
+              onClick={handleCloseModal}
+              aria-label="Close dialog"
+              className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handlePreScheduleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor={titleInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Event Title <span className="text-indigo-600 dark:text-indigo-400">*</span>
+              </label>
+              <input
+                id={titleInputId}
+                type="text"
+                required
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="e.g. Executive Strategy Review"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={dateInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Date
+                </label>
+                <input
+                  id={dateInputId}
+                  type="date"
+                  required
+                  value={newDate}
+                  onChange={(e) => setNewDate(e.target.value)}
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono"
+                />
+              </div>
+              <div>
+                <label htmlFor={providerInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Provider
+                </label>
+                <select
+                  id={providerInputId}
+                  value={newProvider}
+                  onChange={(e) => setNewProvider(e.target.value as any)}
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="google">Google Calendar (Syncs Live)</option>
+                  <option value="internal">Internal Task Deadlines</option>
+                  <option value="outlook">Outlook 365</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={startInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Start Time
+                </label>
+                <input
+                  id={startInputId}
+                  type="time"
+                  required
+                  value={newStartTime}
+                  onChange={(e) => setNewStartTime(e.target.value)}
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono"
+                />
+              </div>
+              <div>
+                <label htmlFor={endInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  End Time
+                </label>
+                <input
+                  id={endInputId}
+                  type="time"
+                  required
+                  value={newEndTime}
+                  onChange={(e) => setNewEndTime(e.target.value)}
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor={locInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Location / Meeting Link
+              </label>
+              <input
+                id={locInputId}
+                type="text"
+                value={newLocation}
+                onChange={(e) => setNewLocation(e.target.value)}
+                placeholder="e.g. Google Meet or Room A-102"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label htmlFor={attendeesInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Attendees (comma-separated emails)
+              </label>
+              <input
+                id={attendeesInputId}
+                type="text"
+                value={newAttendees}
+                onChange={(e) => setNewAttendees(e.target.value)}
+                placeholder="user@example.com, colleague@example.com"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={handleCloseModal}
-                aria-label="Close dialog"
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+                className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
               >
-                <X className="w-5 h-5" />
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
+              >
+                Schedule Event
               </button>
             </div>
-
-            <form onSubmit={handlePreScheduleSubmit} className="space-y-4">
-              <div>
-                <label htmlFor={titleInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Event Title <span className="text-indigo-600 dark:text-indigo-400">*</span>
-                </label>
-                <input
-                  id={titleInputId}
-                  type="text"
-                  required
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g. Executive Strategy Review"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor={dateInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Date
-                  </label>
-                  <input
-                    id={dateInputId}
-                    type="date"
-                    required
-                    value={newDate}
-                    onChange={(e) => setNewDate(e.target.value)}
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono"
-                  />
-                </div>
-                <div>
-                  <label htmlFor={providerInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Provider
-                  </label>
-                  <select
-                    id={providerInputId}
-                    value={newProvider}
-                    onChange={(e) => setNewProvider(e.target.value as any)}
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="google">Google Calendar (Syncs Live)</option>
-                    <option value="internal">Internal Task Deadlines</option>
-                    <option value="outlook">Outlook 365</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor={startInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Start Time
-                  </label>
-                  <input
-                    id={startInputId}
-                    type="time"
-                    required
-                    value={newStartTime}
-                    onChange={(e) => setNewStartTime(e.target.value)}
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono"
-                  />
-                </div>
-                <div>
-                  <label htmlFor={endInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    End Time
-                  </label>
-                  <input
-                    id={endInputId}
-                    type="time"
-                    required
-                    value={newEndTime}
-                    onChange={(e) => setNewEndTime(e.target.value)}
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor={locInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Location / Meeting Link
-                </label>
-                <input
-                  id={locInputId}
-                  type="text"
-                  value={newLocation}
-                  onChange={(e) => setNewLocation(e.target.value)}
-                  placeholder="e.g. Google Meet or Room A-102"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor={attendeesInputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Attendees (comma-separated emails)
-                </label>
-                <input
-                  id={attendeesInputId}
-                  type="text"
-                  value={newAttendees}
-                  onChange={(e) => setNewAttendees(e.target.value)}
-                  placeholder="user@example.com, colleague@example.com"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={handleCloseModal}
-                  className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
-                >
-                  Schedule Event
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Dialog>
       )}
 
       {/* =========================================================
           MANDATORY CONFIRMATION MODAL: Create on Google Calendar
           ========================================================= */}
       {showGoogleCreateConfirm && pendingGooglePayload && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="google-create-confirm-title"
-          className="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+        <Dialog
+          isOpen
+          onClose={() => setShowGoogleCreateConfirm(false)}
+          labelledBy="google-create-confirm-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                <CalendarIcon className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 id="google-create-confirm-title" className="text-sm font-bold text-slate-900 dark:text-white">
-                  Confirm Google Calendar Sync
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  This action will write an event to your live Google Calendar.
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <CalendarIcon className="w-5 h-5" />
             </div>
-
-            <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3.5 space-y-2 border border-slate-200 dark:border-slate-700/60 text-xs">
-              <div>
-                <span className="text-slate-400 font-medium">Event: </span>
-                <span className="font-semibold text-slate-900 dark:text-white">{pendingGooglePayload.title}</span>
-              </div>
-              <div>
-                <span className="text-slate-400 font-medium">Start: </span>
-                <span className="font-mono text-slate-700 dark:text-slate-300">
-                  {new Date(pendingGooglePayload.start).toLocaleString()}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400 font-medium">End: </span>
-                <span className="font-mono text-slate-700 dark:text-slate-300">
-                  {new Date(pendingGooglePayload.end).toLocaleString()}
-                </span>
-              </div>
-              {pendingGooglePayload.location && (
-                <div>
-                  <span className="text-slate-400 font-medium">Location: </span>
-                  <span className="text-slate-700 dark:text-slate-300">{pendingGooglePayload.location}</span>
-                </div>
-              )}
-              {pendingGooglePayload.attendees.length > 0 && (
-                <div>
-                  <span className="text-slate-400 font-medium">Attendees: </span>
-                  <span className="text-slate-700 dark:text-slate-300">
-                    {pendingGooglePayload.attendees.join(', ')}
-                  </span>
-                </div>
-              )}
-              <div className="pt-1 text-[11px] text-indigo-600 dark:text-indigo-400">
-                Destination: Primary Google Calendar
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowGoogleCreateConfirm(false)}
-                disabled={isSubmitting}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmGoogleCreate}
-                disabled={isSubmitting}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-sm disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Syncing with Google...</span>
-                  </>
-                ) : (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Confirm & Create</span>
-                  </>
-                )}
-              </button>
+            <div>
+              <h3 id="google-create-confirm-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                Confirm Google Calendar Sync
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                This action will write an event to your live Google Calendar.
+              </p>
             </div>
           </div>
-        </div>
+
+          <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3.5 space-y-2 border border-slate-200 dark:border-slate-700/60 text-xs">
+            <div>
+              <span className="text-slate-400 font-medium">Event: </span>
+              <span className="font-semibold text-slate-900 dark:text-white">{pendingGooglePayload.title}</span>
+            </div>
+            <div>
+              <span className="text-slate-400 font-medium">Start: </span>
+              <span className="font-mono text-slate-700 dark:text-slate-300">
+                {new Date(pendingGooglePayload.start).toLocaleString()}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-400 font-medium">End: </span>
+              <span className="font-mono text-slate-700 dark:text-slate-300">
+                {new Date(pendingGooglePayload.end).toLocaleString()}
+              </span>
+            </div>
+            {pendingGooglePayload.location && (
+              <div>
+                <span className="text-slate-400 font-medium">Location: </span>
+                <span className="text-slate-700 dark:text-slate-300">{pendingGooglePayload.location}</span>
+              </div>
+            )}
+            {pendingGooglePayload.attendees.length > 0 && (
+              <div>
+                <span className="text-slate-400 font-medium">Attendees: </span>
+                <span className="text-slate-700 dark:text-slate-300">
+                  {pendingGooglePayload.attendees.join(', ')}
+                </span>
+              </div>
+            )}
+            <div className="pt-1 text-[11px] text-indigo-600 dark:text-indigo-400">
+              Destination: Primary Google Calendar
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowGoogleCreateConfirm(false)}
+              disabled={isSubmitting}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmGoogleCreate}
+              disabled={isSubmitting}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-sm disabled:opacity-50"
+            >
+              {isSubmitting ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Syncing with Google...</span>
+                </>
+              ) : (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Confirm & Create</span>
+                </>
+              )}
+            </button>
+          </div>
+        </Dialog>
       )}
 
       {/* =========================================================
           MANDATORY CONFIRMATION MODAL: Delete Event
           ========================================================= */}
       {showDeleteConfirm && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-confirm-title"
-          className="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+        <Dialog
+          isOpen
+          onClose={() => setShowDeleteConfirm(null)}
+          labelledBy="delete-confirm-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 id="delete-confirm-title" className="text-sm font-bold text-slate-900 dark:text-white">
-                  Delete Calendar Event?
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {showDeleteConfirm.provider === 'google'
-                    ? 'This event will be removed from your Google Calendar and workspace schedule.'
-                    : 'This event will be permanently deleted from your workspace calendar.'}
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5" />
             </div>
-
-            <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-200 dark:border-slate-700/60 text-xs">
-              <div className="font-semibold text-slate-900 dark:text-white">{showDeleteConfirm.title}</div>
-              <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                {new Date(showDeleteConfirm.startTime).toLocaleString()}
-              </div>
-              <div className="text-[10px] text-indigo-600 dark:text-indigo-400 mt-1 uppercase font-semibold">
-                Provider: {showDeleteConfirm.provider}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(null)}
-                disabled={isDeleting}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                disabled={isDeleting}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors shadow-sm disabled:opacity-50"
-              >
-                {isDeleting ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Deleting...</span>
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete Event</span>
-                  </>
-                )}
-              </button>
+            <div>
+              <h3 id="delete-confirm-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                Delete Calendar Event?
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {showDeleteConfirm.provider === 'google'
+                  ? 'This event will be removed from your Google Calendar and workspace schedule.'
+                  : 'This event will be permanently deleted from your workspace calendar.'}
+              </p>
             </div>
           </div>
-        </div>
+
+          <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-200 dark:border-slate-700/60 text-xs">
+            <div className="font-semibold text-slate-900 dark:text-white">{showDeleteConfirm.title}</div>
+            <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+              {new Date(showDeleteConfirm.startTime).toLocaleString()}
+            </div>
+            <div className="text-[10px] text-indigo-600 dark:text-indigo-400 mt-1 uppercase font-semibold">
+              Provider: {showDeleteConfirm.provider}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowDeleteConfirm(null)}
+              disabled={isDeleting}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors shadow-sm disabled:opacity-50"
+            >
+              {isDeleting ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Deleting...</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Event</span>
+                </>
+              )}
+            </button>
+          </div>
+        </Dialog>
       )}
     </div>
   );

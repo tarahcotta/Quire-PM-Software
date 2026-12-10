@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Dialog } from './ui/Dialog';
 import { Network, Plus, RefreshCw, CheckCircle2, ArrowRight, Layers, Trash2, X, AlertCircle } from 'lucide-react';
 import { Workspace, WorkspaceBridge } from '../types';
 import { WorkspaceNetworkGraph } from './WorkspaceNetworkGraph';
@@ -25,18 +26,6 @@ export const WorkspaceBridgeView: React.FC<WorkspaceBridgeViewProps> = ({
   const [bridgeType, setBridgeType] = useState<'document_sync' | 'team_federation' | 'calendar_bridge' | 'full_relic_mesh'>('document_sync');
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-
-  // ESC key listener for modal
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showCreateModal) {
-        setShowCreateModal(false);
-        setFormError(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showCreateModal]);
 
   const handleCreateBridge = (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,106 +167,109 @@ export const WorkspaceBridgeView: React.FC<WorkspaceBridgeViewProps> = ({
 
       {/* Create Bridge Modal */}
       {showCreateModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-bridge-title"
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+        <Dialog
+          isOpen
+          onClose={() => {
+            setShowCreateModal(false);
+            setFormError(null);
+          }}
+          labelledBy="create-bridge-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 my-8"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 my-8">
-            <div className="flex items-center justify-between">
-              <h2 id="create-bridge-title" className="text-base font-bold text-slate-900 dark:text-white">Establish Cross-Workspace Bridge</h2>
+          <div className="flex items-center justify-between">
+            <h2 id="create-bridge-title" className="text-base font-bold text-slate-900 dark:text-white">Establish Cross-Workspace Bridge</h2>
+            <button
+              type="button"
+              onClick={() => {
+                setShowCreateModal(false);
+                setFormError(null);
+              }}
+              aria-label="Close dialog"
+              className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {formError && (
+            <div role="alert" className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleCreateBridge} className="space-y-4">
+            <div>
+              <label htmlFor="bridge-source-ws" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Source Workspace</label>
+              <select
+                id="bridge-source-ws"
+                value={sourceId}
+                onChange={(e) => {
+                  setSourceId(e.target.value);
+                  setFormError(null);
+                }}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              >
+                {workspaces.map((ws) => (
+                  <option key={ws.id} value={ws.id}>{ws.name} ({ws.region})</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="bridge-target-ws" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Target Workspace</label>
+              <select
+                id="bridge-target-ws"
+                value={targetId}
+                onChange={(e) => {
+                  setTargetId(e.target.value);
+                  setFormError(null);
+                }}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              >
+                {workspaces.map((ws) => (
+                  <option key={ws.id} value={ws.id}>{ws.name} ({ws.region})</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="bridge-protocol-type" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bridge Type & Protocol</label>
+              <select
+                id="bridge-protocol-type"
+                value={bridgeType}
+                onChange={(e) => setBridgeType(e.target.value as any)}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="document_sync">Document Sync (Bi-directional markdown sync)</option>
+                <option value="team_federation">Team Federation (Shared org chart & capacity)</option>
+                <option value="calendar_bridge">Calendar Bridge (Shared availability blocks)</option>
+                <option value="full_relic_mesh">Full Relic Mesh (Complete state replication)</option>
+              </select>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => {
                   setShowCreateModal(false);
                   setFormError(null);
                 }}
-                aria-label="Close dialog"
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                <X className="w-5 h-5" />
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                Connect Workspaces
               </button>
             </div>
-
-            {formError && (
-              <div role="alert" className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{formError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleCreateBridge} className="space-y-4">
-              <div>
-                <label htmlFor="bridge-source-ws" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Source Workspace</label>
-                <select
-                  id="bridge-source-ws"
-                  value={sourceId}
-                  onChange={(e) => {
-                    setSourceId(e.target.value);
-                    setFormError(null);
-                  }}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                >
-                  {workspaces.map((ws) => (
-                    <option key={ws.id} value={ws.id}>{ws.name} ({ws.region})</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="bridge-target-ws" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Target Workspace</label>
-                <select
-                  id="bridge-target-ws"
-                  value={targetId}
-                  onChange={(e) => {
-                    setTargetId(e.target.value);
-                    setFormError(null);
-                  }}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                >
-                  {workspaces.map((ws) => (
-                    <option key={ws.id} value={ws.id}>{ws.name} ({ws.region})</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="bridge-protocol-type" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bridge Type & Protocol</label>
-                <select
-                  id="bridge-protocol-type"
-                  value={bridgeType}
-                  onChange={(e) => setBridgeType(e.target.value as any)}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="document_sync">Document Sync (Bi-directional markdown sync)</option>
-                  <option value="team_federation">Team Federation (Shared org chart & capacity)</option>
-                  <option value="calendar_bridge">Calendar Bridge (Shared availability blocks)</option>
-                  <option value="full_relic_mesh">Full Relic Mesh (Complete state replication)</option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowCreateModal(false);
-                    setFormError(null);
-                  }}
-                  className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
-                >
-                  Connect Workspaces
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Dialog>
       )}
     </div>
   );

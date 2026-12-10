@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Dialog } from './ui/Dialog';
 import {
   FileText,
   Plus,
@@ -1183,367 +1184,371 @@ export const GoogleFormsView: React.FC<GoogleFormsViewProps> = ({ workspaces = [
 
       {/* CREATE FORM MODAL */}
       {createModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          isOpen
+          onClose={() => setCreateModalOpen(false)}
+          labelledBy="forms-create-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-purple-600 flex items-center justify-center text-white shrink-0">
-                  <ListChecks className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Create New Google Form
-                </h3>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-purple-600 flex items-center justify-center text-white shrink-0">
+                <ListChecks className="w-4 h-4" />
               </div>
+              <h3 id="forms-create-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Create New Google Form
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCreateModalOpen(false)}
+              className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handleInitiateCreateForm} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Form Title <span className="text-purple-600">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={newFormTitle}
+                onChange={(e) => setNewFormTitle(e.target.value)}
+                placeholder="e.g. Q4 Data Security Compliance Audit"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Drive Document File Name (Optional)
+              </label>
+              <input
+                type="text"
+                value={newFormDocTitle}
+                onChange={(e) => setNewFormDocTitle(e.target.value)}
+                placeholder="Defaults to Form Title if left empty"
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Enterprise Template Presets
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewFormTitle('Enterprise SOC2 Compliance Audit');
+                    setNewFormDocTitle('Enterprise SOC2 Compliance Audit');
+                  }}
+                  className="p-2.5 text-left text-xs bg-slate-50 dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/40 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+                >
+                  <span className="font-semibold block text-slate-900 dark:text-white">SOC2 Compliance</span>
+                  <span className="text-[10px] text-slate-500">Security & residency check</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewFormTitle('Quarterly Engineering Sprint Retrospective');
+                    setNewFormDocTitle('Q3 Sprint Retrospective');
+                  }}
+                  className="p-2.5 text-left text-xs bg-slate-50 dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/40 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+                >
+                  <span className="font-semibold block text-slate-900 dark:text-white">Sprint Retro</span>
+                  <span className="text-[10px] text-slate-500">Velocity & satisfaction</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setCreateModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg"
+                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
               >
-                <X className="w-5 h-5" />
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors shadow-sm"
+              >
+                Proceed to Review
               </button>
             </div>
-
-            <form onSubmit={handleInitiateCreateForm} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Form Title <span className="text-purple-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newFormTitle}
-                  onChange={(e) => setNewFormTitle(e.target.value)}
-                  placeholder="e.g. Q4 Data Security Compliance Audit"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Drive Document File Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={newFormDocTitle}
-                  onChange={(e) => setNewFormDocTitle(e.target.value)}
-                  placeholder="Defaults to Form Title if left empty"
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Enterprise Template Presets
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNewFormTitle('Enterprise SOC2 Compliance Audit');
-                      setNewFormDocTitle('Enterprise SOC2 Compliance Audit');
-                    }}
-                    className="p-2.5 text-left text-xs bg-slate-50 dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/40 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
-                  >
-                    <span className="font-semibold block text-slate-900 dark:text-white">SOC2 Compliance</span>
-                    <span className="text-[10px] text-slate-500">Security & residency check</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNewFormTitle('Quarterly Engineering Sprint Retrospective');
-                      setNewFormDocTitle('Q3 Sprint Retrospective');
-                    }}
-                    className="p-2.5 text-left text-xs bg-slate-50 dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/40 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
-                  >
-                    <span className="font-semibold block text-slate-900 dark:text-white">Sprint Retro</span>
-                    <span className="text-[10px] text-slate-500">Velocity & satisfaction</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setCreateModalOpen(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors shadow-sm"
-                >
-                  Proceed to Review
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Dialog>
       )}
 
       {/* CONFIRM CREATE FORM MODAL (MANDATORY USER CONFIRMATION) */}
       {confirmCreateOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          isOpen
+          onClose={() => setConfirmCreateOpen(false)}
+          labelledBy="forms-confirm-create-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Confirm Google Form Creation
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Explicit approval required for Google Workspace creation.
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
             </div>
-
-            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  Target Form Title:
-                </span>
-                <span className="font-bold text-slate-900 dark:text-white">{newFormTitle}</span>
-              </div>
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  Google Drive Target Location:
-                </span>
-                <span className="text-slate-700 dark:text-slate-300">
-                  Root Drive Directory (Associated with account: {ptarahformPlaceholder})
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmCreateOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isCreating}
-                onClick={handleExecuteCreateForm}
-                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors shadow-sm"
-              >
-                {isCreating ? 'Creating in Google Drive...' : 'Confirm & Create Form'}
-              </button>
+            <div>
+              <h3 id="forms-confirm-create-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Confirm Google Form Creation
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Explicit approval required for Google Workspace creation.
+              </p>
             </div>
           </div>
-        </div>
+
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                Target Form Title:
+              </span>
+              <span className="font-bold text-slate-900 dark:text-white">{newFormTitle}</span>
+            </div>
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                Google Drive Target Location:
+              </span>
+              <span className="text-slate-700 dark:text-slate-300">
+                Root Drive Directory (Associated with account: {ptarahformPlaceholder})
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmCreateOpen(false)}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isCreating}
+              onClick={handleExecuteCreateForm}
+              className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors shadow-sm"
+            >
+              {isCreating ? 'Creating in Google Drive...' : 'Confirm & Create Form'}
+            </button>
+          </div>
+        </Dialog>
       )}
 
       {/* ADD QUESTION MODAL */}
       {addQuestionModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          isOpen
+          onClose={() => setAddQuestionModalOpen(false)}
+          labelledBy="forms-add-question-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto"
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-purple-600 flex items-center justify-center text-white shrink-0">
-                  <Plus className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Add Question to Form
-                </h3>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-purple-600 flex items-center justify-center text-white shrink-0">
+                <Plus className="w-4 h-4" />
               </div>
-              <button
-                type="button"
-                onClick={() => setAddQuestionModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <h3 id="forms-add-question-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Add Question to Form
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAddQuestionModalOpen(false)}
+              className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handleInitiateAddQuestion} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Question Title / Prompt <span className="text-purple-600">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={questionTitle}
+                onChange={(e) => setQuestionTitle(e.target.value)}
+                placeholder="e.g. Rate our infrastructure resiliency..."
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
             </div>
 
-            <form onSubmit={handleInitiateAddQuestion} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Question Type
+              </label>
+              <select
+                value={questionType}
+                onChange={(e: any) => setQuestionType(e.target.value)}
+                className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+              >
+                <option value="RADIO">Multiple Choice (Radio Buttons)</option>
+                <option value="CHECKBOX">Checkboxes (Multiple Answers)</option>
+                <option value="SCALE">Linear Rating Scale (1 to 5)</option>
+                <option value="TEXT">Short Text Answer</option>
+                <option value="PARAGRAPH">Long Paragraph Answer</option>
+              </select>
+            </div>
+
+            {(questionType === 'RADIO' || questionType === 'CHECKBOX') && (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Question Title / Prompt <span className="text-purple-600">*</span>
+                  Choice Options (one per line)
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={questionTitle}
-                  onChange={(e) => setQuestionTitle(e.target.value)}
-                  placeholder="e.g. Rate our infrastructure resiliency..."
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                <textarea
+                  rows={4}
+                  value={questionOptionsText}
+                  onChange={(e) => setQuestionOptionsText(e.target.value)}
+                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono"
                 />
               </div>
+            )}
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Question Type
-                </label>
-                <select
-                  value={questionType}
-                  onChange={(e: any) => setQuestionType(e.target.value)}
-                  className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                >
-                  <option value="RADIO">Multiple Choice (Radio Buttons)</option>
-                  <option value="CHECKBOX">Checkboxes (Multiple Answers)</option>
-                  <option value="SCALE">Linear Rating Scale (1 to 5)</option>
-                  <option value="TEXT">Short Text Answer</option>
-                  <option value="PARAGRAPH">Long Paragraph Answer</option>
-                </select>
-              </div>
-
-              {(questionType === 'RADIO' || questionType === 'CHECKBOX') && (
+            {questionType === 'SCALE' && (
+              <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Choice Options (one per line)
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Low Value Label (1)
                   </label>
-                  <textarea
-                    rows={4}
-                    value={questionOptionsText}
-                    onChange={(e) => setQuestionOptionsText(e.target.value)}
-                    className="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono"
+                  <input
+                    type="text"
+                    value={scaleLowLabel}
+                    onChange={(e) => setScaleLowLabel(e.target.value)}
+                    className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1.5"
                   />
                 </div>
-              )}
-
-              {questionType === 'SCALE' && (
-                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Low Value Label (1)
-                    </label>
-                    <input
-                      type="text"
-                      value={scaleLowLabel}
-                      onChange={(e) => setScaleLowLabel(e.target.value)}
-                      className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      High Value Label (5)
-                    </label>
-                    <input
-                      type="text"
-                      value={scaleHighLabel}
-                      onChange={(e) => setScaleHighLabel(e.target.value)}
-                      className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1.5"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    High Value Label (5)
+                  </label>
+                  <input
+                    type="text"
+                    value={scaleHighLabel}
+                    onChange={(e) => setScaleHighLabel(e.target.value)}
+                    className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1.5"
+                  />
                 </div>
-              )}
+              </div>
+            )}
 
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="req-checkbox"
-                  checked={questionRequired}
-                  onChange={(e) => setQuestionRequired(e.target.checked)}
-                  className="rounded border-slate-300 text-purple-600 focus:ring-purple-500"
-                />
-                <label htmlFor="req-checkbox" className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                  Mark as Required field
-                </label>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAddQuestionModalOpen(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors shadow-sm"
-                >
-                  Proceed to Review
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* CONFIRM ADD QUESTION MODAL (MANDATORY USER CONFIRMATION) */}
-      {confirmAddQuestionOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Confirm Question Addition
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Explicit approval required for modifying form schema.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  Target Form:
-                </span>
-                <span className="font-bold text-slate-900 dark:text-white">
-                  {selectedFormDetail?.info.title}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  New Question Title:
-                </span>
-                <span className="font-medium text-slate-800 dark:text-slate-200">{questionTitle}</span>
-              </div>
-              <div>
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
-                  Type & Rules:
-                </span>
-                <span className="text-slate-600 dark:text-slate-300">
-                  {questionType} {questionRequired ? '• Required' : '• Optional'}
-                </span>
-              </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="req-checkbox"
+                checked={questionRequired}
+                onChange={(e) => setQuestionRequired(e.target.checked)}
+                className="rounded border-slate-300 text-purple-600 focus:ring-purple-500"
+              />
+              <label htmlFor="req-checkbox" className="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                Mark as Required field
+              </label>
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => setConfirmAddQuestionOpen(false)}
+                onClick={() => setAddQuestionModalOpen(false)}
                 className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
               >
                 Cancel
               </button>
               <button
-                type="button"
-                disabled={isAddingQuestion}
-                onClick={handleExecuteAddQuestion}
-                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors shadow-sm"
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors shadow-sm"
               >
-                {isAddingQuestion ? 'Adding Question...' : 'Confirm & Add Question'}
+                Proceed to Review
               </button>
             </div>
+          </form>
+        </Dialog>
+      )}
+
+      {/* CONFIRM ADD QUESTION MODAL (MANDATORY USER CONFIRMATION) */}
+      {confirmAddQuestionOpen && (
+        <Dialog
+          isOpen
+          onClose={() => setConfirmAddQuestionOpen(false)}
+          labelledBy="forms-confirm-add-question-title"
+          closeOnBackdropClick={false}
+          overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-scale-in"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 id="forms-confirm-add-question-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Confirm Question Addition
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Explicit approval required for modifying form schema.
+              </p>
+            </div>
           </div>
-        </div>
+
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                Target Form:
+              </span>
+              <span className="font-bold text-slate-900 dark:text-white">
+                {selectedFormDetail?.info.title}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                New Question Title:
+              </span>
+              <span className="font-medium text-slate-800 dark:text-slate-200">{questionTitle}</span>
+            </div>
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold">
+                Type & Rules:
+              </span>
+              <span className="text-slate-600 dark:text-slate-300">
+                {questionType} {questionRequired ? '• Required' : '• Optional'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmAddQuestionOpen(false)}
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isAddingQuestion}
+              onClick={handleExecuteAddQuestion}
+              className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors shadow-sm"
+            >
+              {isAddingQuestion ? 'Adding Question...' : 'Confirm & Add Question'}
+            </button>
+          </div>
+        </Dialog>
       )}
     </div>
   );
