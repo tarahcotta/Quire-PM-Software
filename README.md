@@ -124,7 +124,24 @@ npx drizzle-kit push --config src/db/drizzle.config.ts
 npm run lint
 ```
 
-This runs `tsc --noEmit`. The project has no automated test suite yet.
+This runs `tsc --noEmit`.
+
+### Tests
+
+```bash
+bun run test        # run once
+bun run test:watch  # re-run on change
+```
+
+Tests use [Vitest](https://vitest.dev) with Testing Library and live next to the code they cover (`*.test.ts` / `*.test.tsx`). They run in jsdom by default; server-side tests opt into Node with a `// @vitest-environment node` comment. Current coverage:
+
+- `src/lib/viewRoute.test.ts`: hash-URL view routing, history entries and tab titles
+- `src/middleware/api.test.ts`: `/api` token check and request-body validation (Firebase Admin is mocked)
+- `src/components/ui/Dialog.test.tsx`: the shared dialog's focus trap, Escape, focus return, backdrop clicks and stacking
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs the type check, the tests and the production build on every pull request and on pushes to `main`.
 
 ## Scripts
 
@@ -135,6 +152,8 @@ This runs `tsc --noEmit`. The project has no automated test suite yet.
 | `start` | Starts the server with Node (`node server.ts`) |
 | `preview` | Previews the built frontend with Vite only, without the API |
 | `lint` | Type checks with `tsc --noEmit` |
+| `test` | Runs the test suite once (`vitest run`) |
+| `test:watch` | Runs the tests in watch mode |
 | `clean` | Removes `dist/` |
 
 ## Documentation
