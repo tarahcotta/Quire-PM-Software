@@ -11,6 +11,14 @@ import {
   upsertCalendarEvent,
 } from './src/db/repository.ts';
 import { getOrCreateUser } from './src/db/users.ts';
+import { requireAuth, AuthRequest } from './src/middleware/auth.ts';
+import {
+  validateBody,
+  checkEventRange,
+  workspaceSchema,
+  documentSchema,
+  calendarEventSchema,
+} from './src/middleware/validate.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,7 +28,10 @@ async function startServer() {
   const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
   const isProduction = process.env.NODE_ENV === 'production';
 
-  app.use(express.json());
+  app.use(express.json({ limit: '1mb' }));
+
+  // Every /api route needs a valid Firebase ID token (Authorization: Bearer <token>).
+  app.use('/api', requireAuth);
 
   // Cloud SQL REST API routes
   app.get('/api/workspaces', async (_req, res) => {
@@ -32,7 +43,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/workspaces', async (req, res) => {
+  app.post('/api/workspaces', validateBody(workspaceSchema), async (req, res) => {
     try {
       const result = await upsertWorkspace(req.body);
       res.json(result);
@@ -50,7 +61,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/documents', async (req, res) => {
+  app.post('/api/documents', validateBody(documentSchema), async (req, res) => {
     try {
       const result = await upsertDocument(req.body);
       res.json(result);
@@ -68,7 +79,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/calendar/events', async (req, res) => {
+  app.post('/api/calendar/events', validateBody(calendarEventSchema), checkEventRange, async (req, res) => {
     try {
       const result = await upsertCalendarEvent(req.body);
       res.json(result);
@@ -77,17 +88,29 @@ async function startServer() {
     }
   });
 
-  app.post('/api/users/sync', async (req, res) => {
+  app.post('/api/users/sync', async (req: AuthRequest, res) => {
     try {
-      const { uid, email, name } = req.body;
+      // Identity comes from the verified token, never from the body, so a caller
+      // can only create or update their own user row.
+      const uid = req.user?.uid;
+      const email = req.user?.email;
       if (!uid || !email) {
-        return res.status(400).json({ error: 'uid and email are required' });
+        return res.status(400).json({ error: 'Signed-in account has no email address' });
       }
+      const bodyName = req.body?.name;
+      if (bodyName !== undefined && (typeof bodyName !== 'string' || bodyName.length > 200)) {
+        return res.status(400).json({ error: 'Invalid request body', details: ['name must be a string of at most 200 characters'] });
+      }
+      const name = bodyName || (typeof req.user?.name === 'string' ? req.user.name : undefined);
       const user = await getOrCreateUser(uid, email, name);
       res.json(user);
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to sync user' });
     }
+  });
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Not found' });
   });
 
   // Mount Vite middleware in development

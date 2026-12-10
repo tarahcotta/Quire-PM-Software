@@ -47,7 +47,7 @@ interface GoogleMeetViewProps {
 
 const PRESET_MEETING_SPACES: GoogleMeetSpace[] = [
   {
-    name: 'spaces/nexus-arch-council',
+    name: 'spaces/quire-arch-council',
     meetingUri: 'https://meet.google.com/qwa-bzkx-tuv',
     meetingCode: 'qwa-bzkx-tuv',
     topic: 'Global Architecture & Data Residency Council',
@@ -63,7 +63,7 @@ const PRESET_MEETING_SPACES: GoogleMeetSpace[] = [
     participantsCount: 6,
   },
   {
-    name: 'spaces/nexus-incident-war-room',
+    name: 'spaces/quire-incident-war-room',
     meetingUri: 'https://meet.google.com/inc-sec-p09',
     meetingCode: 'inc-sec-p09',
     topic: 'Live Incident Response & SRE War Room',
@@ -79,7 +79,7 @@ const PRESET_MEETING_SPACES: GoogleMeetSpace[] = [
     participantsCount: 4,
   },
   {
-    name: 'spaces/nexus-weekly-exec',
+    name: 'spaces/quire-weekly-exec',
     meetingUri: 'https://meet.google.com/mno-pqrs-tuv',
     meetingCode: 'mno-pqrs-tuv',
     topic: 'Weekly Executive Briefing & Multi-Region Review',
@@ -92,7 +92,7 @@ const PRESET_MEETING_SPACES: GoogleMeetSpace[] = [
     participantsCount: 12,
   },
   {
-    name: 'spaces/nexus-standup-daily',
+    name: 'spaces/quire-standup-daily',
     meetingUri: 'https://meet.google.com/std-eng-42x',
     meetingCode: 'std-eng-42x',
     topic: 'Daily Platform Engineering Standup',
@@ -109,19 +109,19 @@ const PRESET_MEETING_SPACES: GoogleMeetSpace[] = [
 const PRESET_CONFERENCE_RECORDS: GoogleMeetConferenceRecord[] = [
   {
     name: 'conferenceRecords/rec-401',
-    space: 'spaces/nexus-arch-council',
+    space: 'spaces/quire-arch-council',
     startTime: '2026-11-10T14:00:00Z',
     endTime: '2026-11-10T14:48:00Z',
   },
   {
     name: 'conferenceRecords/rec-402',
-    space: 'spaces/nexus-weekly-exec',
+    space: 'spaces/quire-weekly-exec',
     startTime: '2026-11-08T16:00:00Z',
     endTime: '2026-11-08T16:55:00Z',
   },
   {
     name: 'conferenceRecords/rec-403',
-    space: 'spaces/nexus-standup-daily',
+    space: 'spaces/quire-standup-daily',
     startTime: '2026-11-10T08:45:00Z',
     endTime: '2026-11-10T09:05:00Z',
   },
@@ -301,7 +301,7 @@ export const GoogleMeetView: React.FC<GoogleMeetViewProps> = ({ workspaces = [] 
     setStatusMessage(null);
 
     try {
-      if (isAuthenticated && !spaceToEnd.name.startsWith('spaces/nexus-')) {
+      if (isAuthenticated && !spaceToEnd.name.startsWith('spaces/quire-')) {
         await endActiveConference(spaceToEnd.name);
       }
 
