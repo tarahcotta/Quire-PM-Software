@@ -59,11 +59,13 @@ import {
 } from './services/firebase';
 import { INITIAL_PLANT_STATE_HISTORY } from './data/plantStateHistory';
 import { computeSha256 } from './lib/cryptoUtils';
+import { useViewRoute } from './lib/viewRoute';
 
 export { WORKSPACE_NAME_REGEX, WORKSPACE_NAME_PATTERN, validateWorkspaceName };
 
 export default function App() {
-  const [currentView, setCurrentView] = useState<ViewMode>('dashboard');
+  // Current view is mirrored in the URL hash (refresh, Back/Forward, deep links, tab title).
+  const [currentView, setCurrentView] = useViewRoute();
   const [darkMode, setDarkMode] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [calendarOpenAddModal, setCalendarOpenAddModal] = useState(false);
@@ -345,7 +347,8 @@ export default function App() {
       !ws.enabledFeatures.includes(currentView) &&
       currentView !== 'settings'
     ) {
-      setCurrentView('dashboard');
+      // Redirect, not a navigation: don't leave the disabled view in history.
+      setCurrentView('dashboard', { replace: true });
     }
   };
 
@@ -360,7 +363,7 @@ export default function App() {
       const updatedActive = { ...activeWorkspace, enabledFeatures: newFeatures };
       setActiveWorkspace(updatedActive);
       if (!newFeatures.includes(currentView) && currentView !== 'settings') {
-        setCurrentView('dashboard');
+        setCurrentView('dashboard', { replace: true });
       }
     }
 
