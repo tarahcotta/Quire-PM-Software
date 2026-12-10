@@ -106,7 +106,7 @@ export const GoogleClassroomView: React.FC<GoogleClassroomViewProps> = ({
   // Handle Central Auth State
   useEffect(() => {
     const unsub = subscribeToAuthState((user, hasToken) => {
-      const authed = hasToken || Boolean(user);
+      const authed = hasToken;
       setIsAuthenticated(authed);
       if (!authed) {
         setAuthError(null);

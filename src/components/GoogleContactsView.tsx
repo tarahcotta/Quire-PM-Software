@@ -237,7 +237,7 @@ export const GoogleContactsView: React.FC<GoogleContactsViewProps> = ({
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthState((user, hasToken) => {
-      const authed = hasToken || Boolean(user);
+      const authed = hasToken;
       setIsAuthenticated(authed);
       if (authed) {
         loadContacts();

@@ -397,7 +397,7 @@ export const GoogleFormsView: React.FC<GoogleFormsViewProps> = ({ workspaces = [
   // Check auth state on mount and subscribe to central updates
   useEffect(() => {
     const unsubscribe = subscribeToAuthState((user, hasToken) => {
-      const authed = hasToken || Boolean(user);
+      const authed = hasToken;
       setIsAuthenticated(authed);
       if (authed) {
         loadForms(getAccessToken() || undefined);

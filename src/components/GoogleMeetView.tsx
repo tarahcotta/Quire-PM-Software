@@ -160,7 +160,7 @@ export const GoogleMeetView: React.FC<GoogleMeetViewProps> = ({ workspaces = [] 
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthState((user, hasToken) => {
-      const authed = hasToken || Boolean(user);
+      const authed = hasToken;
       setIsAuthenticated(authed);
       if (authed) {
         loadConferenceRecords();

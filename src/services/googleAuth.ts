@@ -8,6 +8,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  linkWithPopup,
   signOut,
   onAuthStateChanged,
   User as FirebaseUser,
@@ -139,8 +140,10 @@ let authListeners: Array<(user: FirebaseUser | null, hasToken: boolean) => void>
 
 function notifyAuthListeners(): void {
   const user = auth.currentUser;
-  const token = getAccessToken();
-  const hasToken = Boolean(token || user);
+  // Google Workspace counts as connected only with an access token. A user who
+  // signed in by email link (or whose tab lost its token) is signed in to
+  // Quire but still has to connect Google before the Workspace views work.
+  const hasToken = Boolean(getAccessToken());
   authListeners.forEach((listener) => {
     try {
       listener(user, hasToken);
@@ -174,8 +177,9 @@ export function getGoogleUser(): FirebaseUser | null {
   return auth.currentUser;
 }
 
+/** True when the Google Workspace views have an access token to call Google APIs with. */
 export function isGoogleAuthenticated(): boolean {
-  return Boolean(getAccessToken() || auth.currentUser);
+  return Boolean(getAccessToken());
 }
 
 export function setAccessToken(token: string | null): void {
@@ -212,7 +216,16 @@ export async function signInWithGoogle(): Promise<{
     access_type: 'online',
   });
 
-  const result = await signInWithPopup(auth, provider);
+  // Someone already signed in another way (email link) connects Google to the
+  // same Quire account, so their uid (and the rows they own) stay the same.
+  const existing = auth.currentUser;
+  const hasGoogle = existing?.providerData.some((p) => p.providerId === GoogleAuthProvider.PROVIDER_ID);
+  // Anyone else (signed out, or already a Google user refreshing the token)
+  // keeps the original behaviour.
+  const result =
+    existing && !hasGoogle
+      ? await linkWithPopup(existing, provider)
+      : await signInWithPopup(auth, provider);
   const credential = GoogleAuthProvider.credentialFromResult(result);
   const accessToken = credential?.accessToken;
 
@@ -244,8 +257,7 @@ export function subscribeToAuthState(
   authListeners.push(callback);
   // Synchronously deliver the current auth state immediately
   try {
-    const isAuthed = isGoogleAuthenticated();
-    callback(auth.currentUser, isAuthed);
+    callback(auth.currentUser, isGoogleAuthenticated());
   } catch (err) {
     console.warn('Error in initial auth callback:', err);
   }
