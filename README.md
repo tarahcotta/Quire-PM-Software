@@ -129,14 +129,14 @@ This runs `tsc --noEmit`.
 ### Tests
 
 ```bash
-bun run test        # run once
-bun run test:watch  # re-run on change
+npm test            # run once
+npm run test:watch  # re-run on change
 ```
 
 Tests use [Vitest](https://vitest.dev) with Testing Library and live next to the code they cover (`*.test.ts` / `*.test.tsx`). They run in jsdom by default; server-side tests opt into Node with a `// @vitest-environment node` comment. Current coverage:
 
 - `src/lib/viewRoute.test.ts`: hash-URL view routing, history entries and tab titles
-- `src/middleware/api.test.ts`: `/api` token check and request-body validation (Firebase Admin is mocked)
+- `src/middleware/api.test.ts`: `/api` token check, request-body validation and JSON error responses (Firebase Admin is mocked)
 - `src/components/ui/Dialog.test.tsx`: the shared dialog's focus trap, Escape, focus return, backdrop clicks and stacking
 
 ### Continuous integration
