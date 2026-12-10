@@ -84,15 +84,26 @@ const EmailField: React.FC<EmailFieldProps> = ({ id, value, onChange, error, err
   </div>
 );
 
-type SignInDialogProps = {
-  isOpen: boolean;
-  onClose: () => void;
+type SignInPanelProps = {
+  titleId: string;
+  descriptionId: string;
+  /** h1 on the full-page sign-in screen, h2 inside a dialog. */
+  headingLevel?: 'h1' | 'h2';
+  /** Called after Google sign-in succeeds. */
+  onSignedIn?: () => void;
+  /** Shows Cancel / Done buttons that call this (dialog use only). */
+  onCancel?: () => void;
 };
 
 /** "Sign in to Quire": Google, or a one-time sign-in link sent by email. */
-export const SignInDialog: React.FC<SignInDialogProps> = ({ isOpen, onClose }) => {
-  const titleId = useId();
-  const descriptionId = useId();
+export const SignInPanel: React.FC<SignInPanelProps> = ({
+  titleId,
+  descriptionId,
+  headingLevel = 'h2',
+  onSignedIn,
+  onCancel,
+}) => {
+  const Heading = headingLevel;
   const emailId = useId();
   const emailErrorId = useId();
   const googleErrorId = useId();
@@ -106,14 +117,6 @@ export const SignInDialog: React.FC<SignInDialogProps> = ({ isOpen, onClose }) =
   const emailInputRef = useRef<HTMLInputElement | null>(null);
   const sentHeadingRef = useRef<HTMLHeadingElement | null>(null);
 
-  // Start fresh each time the dialog opens.
-  useEffect(() => {
-    if (!isOpen) return;
-    setEmailError(null);
-    setGoogleError(null);
-    setSentTo(null);
-  }, [isOpen]);
-
   // Move focus to the confirmation so screen readers announce it.
   useEffect(() => {
     if (sentTo) sentHeadingRef.current?.focus();
@@ -124,7 +127,7 @@ export const SignInDialog: React.FC<SignInDialogProps> = ({ isOpen, onClose }) =
     setGoogleError(null);
     try {
       await signInWithGoogle();
-      onClose();
+      onSignedIn?.();
     } catch (err) {
       setGoogleError(describeAuthError(err));
     } finally {
@@ -156,25 +159,18 @@ export const SignInDialog: React.FC<SignInDialogProps> = ({ isOpen, onClose }) =
   const busy = isSending || isGoogleBusy;
 
   return (
-    <Dialog
-      isOpen={isOpen}
-      onClose={onClose}
-      labelledBy={titleId}
-      describedBy={descriptionId}
-      closeOnBackdropClick={false}
-      className={PANEL_CLASS}
-    >
+    <>
       {sentTo ? (
         <div className="space-y-4 text-center">
           <MailCheck className="w-10 h-10 mx-auto text-indigo-500" aria-hidden="true" />
-          <h2
+          <Heading
             id={titleId}
             ref={sentHeadingRef}
             tabIndex={-1}
             className="text-lg font-semibold text-slate-900 dark:text-white focus-visible:outline-none"
           >
             Check your email
-          </h2>
+          </Heading>
           <p id={descriptionId} className="text-sm text-slate-600 dark:text-slate-300">
             We sent a sign-in link to <strong className="break-all">{sentTo}</strong>. Open it on this device
             to finish signing in. The link works once.
@@ -186,17 +182,19 @@ export const SignInDialog: React.FC<SignInDialogProps> = ({ isOpen, onClose }) =
             <button type="button" onClick={() => setSentTo(null)} className={SECONDARY_BUTTON_CLASS}>
               Use a different email
             </button>
-            <button type="button" onClick={onClose} className={PRIMARY_BUTTON_CLASS}>
-              Done
-            </button>
+            {onCancel && (
+              <button type="button" onClick={onCancel} className={PRIMARY_BUTTON_CLASS}>
+                Done
+              </button>
+            )}
           </div>
         </div>
       ) : (
         <>
           <div className="space-y-1">
-            <h2 id={titleId} className="text-lg font-semibold text-slate-900 dark:text-white">
+            <Heading id={titleId} className="text-lg font-semibold text-slate-900 dark:text-white">
               Sign in to Quire
-            </h2>
+            </Heading>
             <p id={descriptionId} className="text-sm text-slate-600 dark:text-slate-300">
               Use your Google account, or get a one-time sign-in link by email. No password needed.
             </p>
@@ -248,14 +246,42 @@ export const SignInDialog: React.FC<SignInDialogProps> = ({ isOpen, onClose }) =
             </button>
           </form>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full text-sm text-slate-600 dark:text-slate-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
-          >
-            Cancel
-          </button>
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="w-full text-sm text-slate-600 dark:text-slate-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
+            >
+              Cancel
+            </button>
+          )}
         </>
+      )}
+    </>
+  );
+};
+
+type SignInDialogProps = {
+  isOpen: boolean;
+  onClose: () => void;
+};
+
+/** The sign-in panel in a modal dialog. */
+export const SignInDialog: React.FC<SignInDialogProps> = ({ isOpen, onClose }) => {
+  const titleId = useId();
+  const descriptionId = useId();
+  return (
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy={titleId}
+      describedBy={descriptionId}
+      closeOnBackdropClick={false}
+      className={PANEL_CLASS}
+    >
+      {/* Unmounted while closed, so each opening starts fresh. */}
+      {isOpen && (
+        <SignInPanel titleId={titleId} descriptionId={descriptionId} onSignedIn={onClose} onCancel={onClose} />
       )}
     </Dialog>
   );

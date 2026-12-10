@@ -36,7 +36,7 @@ import {
   getGoogleUser,
 } from '../services/googleAuth';
 import { ViewMode } from '../types';
-import { SignInDialog, EmailLinkSignInHandler } from './SignInDialog';
+import { SignInDialog } from './SignInDialog';
 import { describeAuthError } from '../services/accountAuth';
 
 interface CentralGoogleAuthProps {
@@ -139,7 +139,6 @@ export const CentralGoogleAuth: React.FC<CentralGoogleAuthProps> = ({
   return (
     <div className={`relative inline-block ${className}`} ref={dropdownRef}>
       {/* Trigger Button in Navigation */}
-      <EmailLinkSignInHandler />
       <SignInDialog isOpen={signInOpen} onClose={() => setSignInOpen(false)} />
 
       {currentUser ? (
