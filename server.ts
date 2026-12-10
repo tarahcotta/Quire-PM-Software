@@ -12,6 +12,7 @@ import {
 } from './src/db/repository.ts';
 import { getOrCreateUser } from './src/db/users.ts';
 import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
+import { jsonErrorHandler } from './src/middleware/errors.ts';
 import {
   validateBody,
   checkEventRange,
@@ -118,6 +119,10 @@ async function startServer() {
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });
+
+  // JSON errors (no stack traces) for bad request bodies and anything the
+  // routes above throw.
+  app.use(jsonErrorHandler);
 
   // Mount Vite middleware in development
   if (!isProduction) {

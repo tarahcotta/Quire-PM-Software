@@ -9,6 +9,7 @@ const verifyIdToken = vi.hoisted(() => vi.fn());
 vi.mock('../lib/firebase-admin.ts', () => ({ adminAuth: { verifyIdToken } }));
 
 import { requireAuth, type AuthRequest } from './auth.ts';
+import { jsonErrorHandler } from './errors.ts';
 import {
   calendarEventSchema,
   checkEventRange,
@@ -32,6 +33,10 @@ function buildApp() {
   app.post('/api/workspaces', validateBody(workspaceSchema), echo);
   app.post('/api/documents', validateBody(documentSchema), echo);
   app.post('/api/calendar/events', validateBody(calendarEventSchema), checkEventRange, echo);
+  app.get('/api/boom', () => {
+    throw new Error('secret database detail');
+  });
+  app.use(jsonErrorHandler);
   return app;
 }
 
@@ -134,18 +139,6 @@ describe('validateBody', () => {
     expect(json.error).toBe('Request body must be a JSON object');
   });
 
-  it('rejects a JSON body that is not an object or array', async () => {
-    // express.json() refuses this before validateBody runs. server.ts has no
-    // JSON error handler yet, so the reply is Express's default error page
-    // rather than a JSON error; only the status is checked here.
-    const res = await fetch(`${baseUrl}/api/workspaces`, {
-      method: 'POST',
-      headers: { authorization: 'Bearer good-token', 'content-type': 'application/json' },
-      body: '"hello"',
-    });
-    expect(res.status).toBe(400);
-  });
-
   it('lists every missing required field', async () => {
     const { status, json } = await call('/api/workspaces', { method: 'POST', body: {} });
     expect(status).toBe(400);
@@ -208,5 +201,43 @@ describe('checkEventRange', () => {
     const { status, json } = await call('/api/calendar/events', { method: 'POST', body });
     expect(status).toBe(400);
     expect(json.details).toEqual(['endTime must not be before startTime']);
+  });
+});
+
+describe('jsonErrorHandler', () => {
+  async function postRaw(body: string) {
+    const res = await fetch(`${baseUrl}/api/workspaces`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer good-token', 'content-type': 'application/json' },
+      body,
+    });
+    return { status: res.status, type: res.headers.get('content-type'), text: await res.text() };
+  }
+
+  it.each([
+    ['malformed JSON', '{"id": '],
+    ['a top-level string', '"hello"'],
+    ['a top-level number', '42'],
+  ])('answers %s with a JSON 400 and no stack trace', async (_label, body) => {
+    const { status, type, text } = await postRaw(body);
+    expect(status).toBe(400);
+    expect(type).toMatch(/application\/json/);
+    expect(JSON.parse(text)).toEqual({ error: 'Request body must be valid JSON' });
+    expect(text).not.toMatch(/at .*\.(js|ts):\d+/);
+  });
+
+  it('answers a body over the 1 MB limit with a JSON 413', async () => {
+    const { status, text } = await postRaw(JSON.stringify({ content: 'x'.repeat(1_100_000) }));
+    expect(status).toBe(413);
+    expect(JSON.parse(text)).toEqual({ error: 'Request body is too large' });
+  });
+
+  it('hides the details of an unexpected error behind a generic 500', async () => {
+    const res = await fetch(`${baseUrl}/api/boom`, { headers: { authorization: 'Bearer good-token' } });
+    const text = await res.text();
+    expect(res.status).toBe(500);
+    expect(JSON.parse(text)).toEqual({ error: 'Internal server error' });
+    expect(text).not.toContain('secret database detail');
+    expect(text).not.toMatch(/at .*\.(js|ts):\d+/);
   });
 });
