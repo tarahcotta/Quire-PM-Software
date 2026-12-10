@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Dialog } from './ui/Dialog';
 import {
   Search,
   FolderTree,
@@ -83,27 +84,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Reset query and selection on open
+  // Reset query and selection on open. Focus, Escape and focus return are
+  // handled by <Dialog>.
   useEffect(() => {
     if (isOpen) {
       setQuery('');
       setSelectedIndex(0);
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
     }
   }, [isOpen]);
-
-  // Handle global ESC key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
 
   // Primary Quick Actions definition (rendered in top quick actions bar & command list)
   const quickActionsConfig = useMemo(() => [
@@ -456,216 +444,212 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command Palette and Global Search"
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-start justify-center pt-14 sm:pt-20 px-4 animate-fade-in"
-      onClick={onClose}
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabel="Command Palette and Global Search"
+      initialFocusRef={searchInputRef}
+      overlayClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-start justify-center pt-14 sm:pt-20 px-4 animate-fade-in"
+      className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl overflow-hidden animate-scale-in flex flex-col max-h-[85vh]"
+      onKeyDown={handleKeyDown}
     >
-      <div
-        className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl overflow-hidden animate-scale-in flex flex-col max-h-[85vh]"
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={handleKeyDown}
-      >
-        {/* Search Input Bar */}
-        <div className="flex items-center px-4 py-3.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
-          <Search className="w-5 h-5 text-slate-400 mr-3 shrink-0" aria-hidden="true" />
-          <input
-            ref={searchInputRef}
-            id="command-palette-search-input"
-            type="text"
-            placeholder="Type a command or search documents, calendar, theme..."
-            aria-label="Search documents and platform commands"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setSelectedIndex(0);
-            }}
-            className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                searchInputRef.current?.focus();
-              }}
-              className="mr-2 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 px-1.5 py-0.5 rounded"
-            >
-              Clear
-            </button>
-          )}
+      {/* Search Input Bar */}
+      <div className="flex items-center px-4 py-3.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <Search className="w-5 h-5 text-slate-400 mr-3 shrink-0" aria-hidden="true" />
+        <input
+          ref={searchInputRef}
+          id="command-palette-search-input"
+          type="text"
+          placeholder="Type a command or search documents, calendar, theme..."
+          aria-label="Search documents and platform commands"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setSelectedIndex(0);
+          }}
+          className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden"
+        />
+        {query && (
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Close command palette"
-            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+            onClick={() => {
+              setQuery('');
+              searchInputRef.current?.focus();
+            }}
+            className="mr-2 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 px-1.5 py-0.5 rounded"
           >
-            <X className="w-5 h-5" />
+            Clear
           </button>
-        </div>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close command palette"
+          className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
-        {/* Dedicated Quick Action Buttons Bar (Always accessible when query is empty or general) */}
-        {!query && (
-          <div className="px-4 pt-3.5 pb-3 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-950/40 shrink-0">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Common Quick Actions
-              </span>
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
-                1-click triggers
-              </span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {quickActionsConfig.map((item) => {
-                const IconComponent = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={item.action}
-                    className="flex items-start gap-2.5 p-2 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700/80 hover:border-indigo-500/60 dark:hover:border-indigo-400/60 hover:shadow-xs transition-all text-left group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
-                  >
-                    <div className={`p-1.5 rounded-lg border shrink-0 transition-transform group-hover:scale-105 ${item.accentColor}`}>
-                      <IconComponent className="w-4 h-4" aria-hidden="true" />
+      {/* Dedicated Quick Action Buttons Bar (Always accessible when query is empty or general) */}
+      {!query && (
+        <div className="px-4 pt-3.5 pb-3 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-950/40 shrink-0">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Common Quick Actions
+            </span>
+            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
+              1-click triggers
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {quickActionsConfig.map((item) => {
+              const IconComponent = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={item.action}
+                  className="flex items-start gap-2.5 p-2 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700/80 hover:border-indigo-500/60 dark:hover:border-indigo-400/60 hover:shadow-xs transition-all text-left group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  <div className={`p-1.5 rounded-lg border shrink-0 transition-transform group-hover:scale-105 ${item.accentColor}`}>
+                    <IconComponent className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-semibold text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                        {item.title}
+                      </span>
+                      {item.shortcut && (
+                        <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[9px] font-mono font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700/60 rounded border border-slate-200 dark:border-slate-600 shrink-0">
+                          {item.shortcut}
+                        </kbd>
+                      )}
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-semibold text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                          {item.title}
-                        </span>
-                        {item.shortcut && (
-                          <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[9px] font-mono font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700/60 rounded border border-slate-200 dark:border-slate-600 shrink-0">
-                            {item.shortcut}
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      {item.description}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Scrollable Command & Matching List */}
+      <div
+        ref={listContainerRef}
+        className="flex-1 overflow-y-auto p-2 space-y-4 min-h-[160px]"
+      >
+        {flatVisibleCommands.length === 0 ? (
+          <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+            No matching commands or documents found for &quot;{query}&quot;.
+          </div>
+        ) : (
+          ['Quick Actions', 'Google Workspace', 'Platform Tools', 'Documents'].map((categoryName) => {
+            const categoryCommands = groupedCommands[categoryName];
+            if (!categoryCommands || categoryCommands.length === 0) return null;
+
+            return (
+              <div key={categoryName} className="space-y-1">
+                <div className="px-3 py-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center justify-between">
+                  <span>{categoryName}</span>
+                  <span className="font-mono text-[9px] text-slate-400">
+                    {categoryCommands.length}
+                  </span>
+                </div>
+
+                {categoryCommands.map((cmd) => {
+                  const currentIndex = flatVisibleCommands.findIndex((c) => c.id === cmd.id);
+                  const isSelected = currentIndex === selectedIndex;
+                  const IconComponent = cmd.icon;
+
+                  return (
+                    <button
+                      key={cmd.id}
+                      type="button"
+                      onClick={cmd.action}
+                      onMouseEnter={() => setSelectedIndex(currentIndex)}
+                      className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all text-left group focus-visible:outline-hidden ${
+                        isSelected
+                          ? 'bg-indigo-50/90 dark:bg-indigo-950/60 text-indigo-950 dark:text-white shadow-2xs'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 mr-3">
+                        <div
+                          className={`p-1.5 rounded-lg shrink-0 transition-colors ${
+                            isSelected
+                              ? 'bg-indigo-600 text-white'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          <IconComponent className="w-3.5 h-3.5" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-medium truncate">{cmd.title}</span>
+                            {cmd.id === 'quick-google-sso' && isGoogleAuthenticated() && (
+                              <span className="inline-flex items-center gap-0.5 text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">
+                                <CheckCircle2 className="w-2.5 h-2.5" />
+                                Active
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            {cmd.description}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {cmd.shortcut && (
+                          <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">
+                            {cmd.shortcut}
                           </kbd>
                         )}
+                        {cmd.badge && (
+                          <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                            {cmd.badge}
+                          </span>
+                        )}
+                        <ArrowRight
+                          className={`w-3.5 h-3.5 transition-transform ${
+                            isSelected
+                              ? 'text-indigo-600 dark:text-indigo-400 translate-x-0.5'
+                              : 'text-slate-400 group-hover:translate-x-0.5'
+                          }`}
+                          aria-hidden="true"
+                        />
                       </div>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        {item.description}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })
         )}
-
-        {/* Scrollable Command & Matching List */}
-        <div
-          ref={listContainerRef}
-          className="flex-1 overflow-y-auto p-2 space-y-4 min-h-[160px]"
-        >
-          {flatVisibleCommands.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
-              No matching commands or documents found for &quot;{query}&quot;.
-            </div>
-          ) : (
-            ['Quick Actions', 'Google Workspace', 'Platform Tools', 'Documents'].map((categoryName) => {
-              const categoryCommands = groupedCommands[categoryName];
-              if (!categoryCommands || categoryCommands.length === 0) return null;
-
-              return (
-                <div key={categoryName} className="space-y-1">
-                  <div className="px-3 py-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center justify-between">
-                    <span>{categoryName}</span>
-                    <span className="font-mono text-[9px] text-slate-400">
-                      {categoryCommands.length}
-                    </span>
-                  </div>
-
-                  {categoryCommands.map((cmd) => {
-                    const currentIndex = flatVisibleCommands.findIndex((c) => c.id === cmd.id);
-                    const isSelected = currentIndex === selectedIndex;
-                    const IconComponent = cmd.icon;
-
-                    return (
-                      <button
-                        key={cmd.id}
-                        type="button"
-                        onClick={cmd.action}
-                        onMouseEnter={() => setSelectedIndex(currentIndex)}
-                        className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all text-left group focus-visible:outline-hidden ${
-                          isSelected
-                            ? 'bg-indigo-50/90 dark:bg-indigo-950/60 text-indigo-950 dark:text-white shadow-2xs'
-                            : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0 mr-3">
-                          <div
-                            className={`p-1.5 rounded-lg shrink-0 transition-colors ${
-                              isSelected
-                                ? 'bg-indigo-600 text-white'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                            }`}
-                          >
-                            <IconComponent className="w-3.5 h-3.5" aria-hidden="true" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-medium truncate">{cmd.title}</span>
-                              {cmd.id === 'quick-google-sso' && isGoogleAuthenticated() && (
-                                <span className="inline-flex items-center gap-0.5 text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">
-                                  <CheckCircle2 className="w-2.5 h-2.5" />
-                                  Active
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                              {cmd.description}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          {cmd.shortcut && (
-                            <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">
-                              {cmd.shortcut}
-                            </kbd>
-                          )}
-                          {cmd.badge && (
-                            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
-                              {cmd.badge}
-                            </span>
-                          )}
-                          <ArrowRight
-                            className={`w-3.5 h-3.5 transition-transform ${
-                              isSelected
-                                ? 'text-indigo-600 dark:text-indigo-400 translate-x-0.5'
-                                : 'text-slate-400 group-hover:translate-x-0.5'
-                            }`}
-                            aria-hidden="true"
-                          />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* Footer Navigation Hints */}
-        <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950/80 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 font-mono text-[10px] bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">↑</kbd>
-              <kbd className="px-1.5 py-0.5 font-mono text-[10px] bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">↓</kbd>
-              <span>to navigate</span>
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 font-mono text-[10px] bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 inline-flex items-center">
-                <CornerDownLeft className="w-2.5 h-2.5 mr-0.5" />
-                Enter
-              </kbd>
-              <span>to select</span>
-            </span>
-          </div>
-          <span className="font-mono text-[10px]">ESC to close</span>
-        </div>
       </div>
-    </div>
+
+      {/* Footer Navigation Hints */}
+      <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950/80 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1">
+            <kbd className="px-1.5 py-0.5 font-mono text-[10px] bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">↑</kbd>
+            <kbd className="px-1.5 py-0.5 font-mono text-[10px] bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">↓</kbd>
+            <span>to navigate</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <kbd className="px-1.5 py-0.5 font-mono text-[10px] bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 inline-flex items-center">
+              <CornerDownLeft className="w-2.5 h-2.5 mr-0.5" />
+              Enter
+            </kbd>
+            <span>to select</span>
+          </span>
+        </div>
+        <span className="font-mono text-[10px]">ESC to close</span>
+      </div>
+    </Dialog>
   );
 };

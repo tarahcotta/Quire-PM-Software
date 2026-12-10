@@ -22,6 +22,7 @@ import { SROActivityLogView } from './components/SROActivityLogView';
 import { SROSystemAlertAnnunciator } from './components/SROSystemAlertAnnunciator';
 import { SROCertificateModal } from './components/SROCertificateModal';
 import { AICoPilotModal } from './components/AICoPilotModal';
+import { Dialog } from './components/ui/Dialog';
 import { GmailView } from './components/GmailView';
 import { GoogleDriveView } from './components/GoogleDriveView';
 import { GlobalOfficeMapView } from './components/GlobalOfficeMapView';
@@ -116,6 +117,7 @@ export default function App() {
   const [sroNotifications, setSroNotifications] = useState<SROAlertNotification[]>([]);
   const [inspectingSROEvent, setInspectingSROEvent] = useState<SROOverrideEvent | null>(null);
   const initialSyncCompleteRef = useRef<boolean>(false);
+  const sroBadgeInputRef = useRef<HTMLInputElement | null>(null);
   const knownOverrideIdsRef = useRef<Set<string>>(new Set(INITIAL_SRO_OVERRIDES.map((e) => e.id)));
 
   const handleJumpToReactorConsole = () => {
@@ -387,16 +389,15 @@ export default function App() {
         e.preventDefault();
         setCommandPaletteOpen((prev) => !prev);
       }
-      if (e.key === 'Escape') {
-        if (createWorkspaceModalOpen) setCreateWorkspaceModalOpen(false);
-        if (workspaceFeaturesModalOpen) setWorkspaceFeaturesModalOpen(false);
-        if (mobileMenuOpen) setMobileMenuOpen(false);
-        if (sroOverrideModalOpen) setSroOverrideModalOpen(false);
+      // Modals close themselves on Escape via <Dialog>; only the mobile menu
+      // is handled here.
+      if (e.key === 'Escape' && mobileMenuOpen) {
+        setMobileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [createWorkspaceModalOpen, workspaceFeaturesModalOpen, mobileMenuOpen, sroOverrideModalOpen]);
+  }, [mobileMenuOpen]);
 
   // Firestore real-time synchronization
   useEffect(() => {
@@ -935,101 +936,104 @@ export default function App() {
       />
 
       {/* Senior Reactor Operator (SRO) Operational Override Modal */}
-      {sroOverrideModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in text-slate-900 dark:text-white"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="sro-modal-title"
-        >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-amber-300 dark:border-amber-700/60 w-full max-w-lg p-5 sm:p-6 space-y-4 animate-scale-in">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <ShieldAlert className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 id="sro-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
-                    Supervisor Workspace Unlock
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Temporarily bypass the transient safety lock to access auxiliary tools
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSroOverrideModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
-                aria-label="Close unlock dialog"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Dialog
+        isOpen={sroOverrideModalOpen}
+        onClose={() => setSroOverrideModalOpen(false)}
+        labelledBy="sro-modal-title"
+        initialFocusRef={sroBadgeInputRef}
+        // Safety-critical form: only explicit actions (Escape, Cancel, X) dismiss it.
+        closeOnBackdropClick={false}
+        overlayClassName="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in text-slate-900 dark:text-white"
+        className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-amber-300 dark:border-amber-700/60 w-full max-w-lg p-5 sm:p-6 space-y-4 animate-scale-in"
+      >
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-5 h-5" />
             </div>
-
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-900/60 text-xs text-amber-900 dark:text-amber-200 space-y-1">
-              <span className="font-bold flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span>Safety Lock Active ({plantState} Mode)</span>
-              </span>
-              <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
-                Non-essential workspaces are paused so your team can focus on core reactor parameters. If you need secondary tools during this transient, enter your SRO license or badge ID to unlock them.
+            <div>
+              <h3 id="sro-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                Supervisor Workspace Unlock
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Temporarily bypass the transient safety lock to access auxiliary tools
               </p>
             </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSroOverrideModalOpen(false)}
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+            aria-label="Close unlock dialog"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  SRO License or Badge Number <span className="text-amber-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={sroBadgeId}
-                  onChange={(e) => setSroBadgeId(e.target.value)}
-                  placeholder="e.g. SRO-8842"
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-                />
-              </div>
+        <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-900/60 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+          <span className="font-bold flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span>Safety Lock Active ({plantState} Mode)</span>
+          </span>
+          <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
+            Non-essential workspaces are paused so your team can focus on core reactor parameters. If you need secondary tools during this transient, enter your SRO license or badge ID to unlock them.
+          </p>
+        </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Reason for Access <span className="text-amber-600">*</span>
-                </label>
-                <textarea
-                  rows={3}
-                  value={sroJustification}
-                  onChange={(e) => setSroJustification(e.target.value)}
-                  placeholder="e.g. Accessing secondary loop calculations or client dispatch communications..."
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-                />
-              </div>
+        <div className="space-y-3 text-xs">
+          <div>
+            <label htmlFor="sro-badge-id" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              SRO License or Badge Number <span className="text-amber-600">*</span>
+            </label>
+            <input
+              id="sro-badge-id"
+              ref={sroBadgeInputRef}
+              type="text"
+              value={sroBadgeId}
+              onChange={(e) => setSroBadgeId(e.target.value)}
+              placeholder="e.g. SRO-8842"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            />
+          </div>
 
-              <div className="p-2.5 bg-slate-50 dark:bg-slate-850 rounded-lg border border-slate-200 dark:border-slate-800 text-[10px] text-slate-500 font-mono">
-                Audit Notice: Unlocking is recorded in the 10 CFR 50 QA log with timestamp: {new Date().toISOString()}.
-              </div>
-            </div>
+          <div>
+            <label htmlFor="sro-justification" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Reason for Access <span className="text-amber-600">*</span>
+            </label>
+            <textarea
+              id="sro-justification"
+              rows={3}
+              value={sroJustification}
+              onChange={(e) => setSroJustification(e.target.value)}
+              placeholder="e.g. Accessing secondary loop calculations or client dispatch communications..."
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            />
+          </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setSroOverrideModalOpen(false)}
-                className="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-              >
-                Cancel &amp; Keep Locked
-              </button>
-              <button
-                type="button"
-                disabled={!sroBadgeId.trim()}
-                onClick={handleCommitSROOverride}
-                className="px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 rounded-lg transition-colors shadow-xs flex items-center gap-1.5"
-              >
-                <Unlock className="w-3.5 h-3.5" />
-                <span>Unlock Workspaces</span>
-              </button>
-            </div>
+          <div className="p-2.5 bg-slate-50 dark:bg-slate-850 rounded-lg border border-slate-200 dark:border-slate-800 text-[10px] text-slate-500 font-mono">
+            Audit Notice: Unlocking is recorded in the 10 CFR 50 QA log with timestamp: {new Date().toISOString()}.
           </div>
         </div>
-      )}
+
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => setSroOverrideModalOpen(false)}
+            className="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+          >
+            Cancel &amp; Keep Locked
+          </button>
+          <button
+            type="button"
+            disabled={!sroBadgeId.trim()}
+            onClick={handleCommitSROOverride}
+            className="px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 rounded-lg transition-colors shadow-xs flex items-center gap-1.5"
+          >
+            <Unlock className="w-3.5 h-3.5" />
+            <span>Unlock Workspaces</span>
+          </button>
+        </div>
+      </Dialog>
 
       {/* Real-time SRO System Alert Annunciator */}
       <SROSystemAlertAnnunciator
