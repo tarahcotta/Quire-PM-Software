@@ -1,6 +1,6 @@
 // src/middleware/validate.ts
 // Minimal request-body validation for the /api routes. Kept dependency-free on purpose.
-import { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 
 type FieldRule = {
   required: boolean;
